@@ -2,6 +2,10 @@
 
 # Changelog
 
+## 2026-12-03
+
+- Fix the lp1903695.patch rock patch so it applies to Discourse v2026.7.7
+
 ## 2026-11-19
 
 - Upgrade Ruby in the Discourse rock from 3.4.7 to 3.4.13 to fix the Regexp and
