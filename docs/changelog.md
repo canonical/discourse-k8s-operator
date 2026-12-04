@@ -2,10 +2,16 @@
 
 # Changelog
 
-## 2026-11-27
+## 2026-12-04
 
 - Prefer the `valkey` relation over the `redis` relation when both are related, instead of
   blocking. Discourse keeps using Redis until Valkey provides valid connection details.
+
+## 2026-12-03
+
+- Fix the lp1903695.patch rock patch so it applies to Discourse v2026.7.7
+- Build libvips 8.18.7 in the Discourse rock, required by Discourse v2026.7.7
+  for image processing
 
 ## 2026-11-19
 

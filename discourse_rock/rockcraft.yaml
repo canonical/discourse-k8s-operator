@@ -336,6 +336,93 @@ parts:
 
       # Validate ImageMagick install
       test $($CRAFT_PART_INSTALL/usr/bin/magick -version | grep -o -e png -e tiff -e jpeg -e freetype -e heic -e webp | wc -l) -eq 6
+  # Discourse >= v2026.7.7 requires libvips >= 8.18 for image processing.
+  # Build options mirror discourse_docker's image/base/install-vips, minus
+  # jpegli, JPEG XL and cgif, which are not available on Ubuntu 22.04.
+  libvips:
+    plugin: nil
+    source: https://github.com/libvips/libvips/releases/download/v8.18.7/vips-8.18.7.tar.xz
+    source-checksum: sha256/5baaead3b0bb20ffdb9e9ff09aa9fda08620923df77b63b436654cb5e0b3bf94
+    build-packages:
+      - gcc
+      - meson
+      - ninja-build
+      - pkg-config
+      - libexif-dev
+      - libexpat1-dev
+      - libfontconfig-dev
+      - libglib2.0-dev
+      - libheif-dev
+      - libimagequant-dev
+      - libjpeg-turbo8-dev
+      - liblcms2-dev
+      - liborc-0.4-dev
+      - libpango1.0-dev
+      - libpng-dev
+      - librsvg2-dev
+      - libtiff-dev
+      - libwebp-dev
+    stage-packages:
+      - libexif12
+      - libexpat1
+      - libfontconfig1
+      - libglib2.0-0
+      - libheif1
+      - libimagequant0
+      - libjpeg-turbo8
+      - liblcms2-2
+      - liborc-0.4-0
+      - libpango-1.0-0
+      - libpangocairo-1.0-0
+      - libpangoft2-1.0-0
+      - libpng16-16
+      - librsvg2-2
+      - libtiff5
+      - libwebp7
+      - libwebpdemux2
+      - libwebpmux3
+    stage:
+      - -usr/include
+      - -usr/lib/pkgconfig
+    override-build: |
+      meson setup build \
+        --prefix=/usr \
+        --libdir=lib \
+        --buildtype=release \
+        --auto-features=disabled \
+        -Ddeprecated=false \
+        -Dexamples=false \
+        -Dcplusplus=false \
+        -Dppm=false \
+        -Danalyze=false \
+        -Dradiance=false \
+        -Dmodules=disabled \
+        -Dmagick=disabled \
+        -Dhighway=disabled \
+        -Dzlib=enabled \
+        -Djpeg=enabled \
+        -Dpng=enabled \
+        -Dwebp=enabled \
+        -Dtiff=enabled \
+        -Dheif=enabled \
+        -Drsvg=enabled \
+        -Dexif=enabled \
+        -Dlcms=enabled \
+        -Dorc=enabled \
+        -Dimagequant=enabled \
+        -Dfontconfig=enabled \
+        -Dpangocairo=enabled
+      ninja -C build -j"$(nproc)"
+      DESTDIR=$CRAFT_PART_INSTALL ninja -C build install
+
+      # Validate libvips install. Capture output first: `vips -l | grep -q` would
+      # fail under pipefail when grep exits early and vips gets SIGPIPE.
+      vips_ops=$(LD_LIBRARY_PATH=$CRAFT_PART_INSTALL/usr/lib $CRAFT_PART_INSTALL/usr/bin/vips -l 2>&1)
+      LD_LIBRARY_PATH=$CRAFT_PART_INSTALL/usr/lib $CRAFT_PART_INSTALL/usr/bin/vips --version
+      for op in jpegload jpegsave pngload gifload webpload tiffload heifload svgload text; do
+        grep -q "$op" <<< "$vips_ops" \
+          || { echo "$vips_ops" | head -50; echo "ERROR: vips is missing operation: $op"; exit 1; }
+      done
 checks:
   discourse-setup-completed:
     override: replace
