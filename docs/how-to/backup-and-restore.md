@@ -2,15 +2,28 @@
 
 # How to back up and restore Discourse
 
-There are two ways to back up and restore Discourse:
+Back up Discourse by backing up its PostgreSQL database, with the backup
+actions of [Charmed PostgreSQL K8s](https://charmhub.io/postgresql-k8s) or
+[Charmed PostgreSQL](https://charmhub.io/postgresql).
 
-- Back up and restore the database with
-  [Charmed PostgreSQL K8s](https://charmhub.io/postgresql-k8s) or
-  [Charmed PostgreSQL](https://charmhub.io/postgresql).
-- Use the backup feature of Discourse itself.
+````{warning}
+Don't rely on the backup feature that is built into Discourse, which upstream
+describes in
+[Create, download, and restore a backup of your Discourse database](https://meta.discourse.org/t/create-download-and-restore-a-backup-of-your-discourse-database/122710/1).
+It doesn't work with this charm. The Discourse image has the PostgreSQL 14
+client, which refuses to dump the PostgreSQL 16 database that the charm uses,
+so every backup fails with these messages:
 
-With PostgreSQL 16, which the {ref}`deployment tutorial <tutorial>` deploys,
-use the first way. The backup feature of Discourse doesn't work there.
+```{terminal}
+:output-only:
+
+pg_dump: error: server version: 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1); pg_dump version: 14.24 (Ubuntu 14.24-0ubuntu0.22.04.1)
+pg_dump: error: aborting because of server version mismatch
+```
+
+A backup that is started from the admin interface fails in the same way, and
+Discourse sends the administrators a "Backup failed" message.
+````
 
 This guide assumes that S3 is configured (see {ref}`how_to_configure_s3`).
 Running the Discourse charm without S3 is not recommended: it doesn't work with
@@ -82,7 +95,7 @@ backups: |-
 
   backup-id            | action              | status   | reference-backup-id  | LSN start/stop          | start-time           | finish-time          | timeline | backup-path
   -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-  2026-12-08T23:17:10Z | full backup         | finished | None                 | 0/6000028 / 0/60037F8   | 2026-12-08T23:17:10Z | 2026-12-08T23:17:39Z | 1        | /discourse-upgrade.patroni-postgresql-k8s/20261208-231710F
+  2026-12-09T10:35:30Z | full backup         | finished | None                 | 0/7000028 / 0/70039C0   | 2026-12-09T10:35:30Z | 2026-12-09T10:35:48Z | 2        | /discourse-tutorial.patroni-postgresql-k8s/20261209-103530F
 ```
 
 The Charmed PostgreSQL documentation has the options for each storage
@@ -111,9 +124,12 @@ restore-status: restore started
 
 During the restore, `juju status` shows the PostgreSQL unit in the
 `maintenance` status with the message `restoring backup`. The unit returns to
-`active` when the restore is complete. In a test with a small database, the
-restore took about four and a half minutes, and the Discourse unit stayed
-`active` throughout.
+`active` when the restore is complete. In tests with a small database, the
+restore took three to five minutes.
+
+The Discourse unit stays `active` during the restore, but pages that read the
+database return errors until the database is back, which took about one minute
+in a test. Discourse then works again without a restart.
 
 The restore returns the database to the state of the backup, so content that
 was created after the backup is gone.
@@ -122,42 +138,6 @@ For the prerequisites of a restore, see
 [How to restore a local backup](https://canonical.com/data/postgresql/docs/16/how-to/back-up-and-restore/restore-a-backup/).
 To restore the backup into a new deployment, see
 [How to migrate a cluster](https://canonical.com/data/postgresql/docs/16/how-to/back-up-and-restore/migrate-a-cluster/).
-
-## Back up with the Discourse backup feature
-
-````{warning}
-The backup feature of Discourse doesn't work when Discourse uses PostgreSQL 16.
-The Discourse image contains the PostgreSQL 14 client, which refuses to dump a
-newer server, so the backup fails with these messages:
-
-```
-pg_dump: error: server version: 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1); pg_dump version: 14.24 (Ubuntu 14.24-0ubuntu0.22.04.1)
-pg_dump: error: aborting because of server version mismatch
-```
-
-A backup that is started from the web interface fails in the same way, and
-Discourse sends the administrator a "Backup failed" message. Restoring a
-Discourse backup archive into this deployment fails too.
-````
-
-A site administrator can create a backup from the web interface. See
-[Create, download, and restore a backup of your Discourse database](https://meta.discourse.org/t/create-download-and-restore-a-backup-of-your-discourse-database/122710/1)
-for the full process. Discourse can also create backups on a schedule. See
-[Configure automatic backups for Discourse](https://meta.discourse.org/t/configure-automatic-backups-for-discourse/14855/1).
-
-If `s3_backup_bucket` is set, Discourse stores the backups in that bucket (see
-{ref}`how_to_configure_s3`). Otherwise, Discourse stores them in one of the
-workload containers, in `/srv/discourse/app/public/backups/default/`. Backups in
-a container don't work correctly with more than one unit, and you need to copy
-them to a safer place. Copy a backup with the Discourse admin interface or with
-{ref}`juju scp <juju:command-juju-scp>`:
-
-```
-juju scp --container discourse discourse-k8s/0:/srv/discourse/app/public/backups/default/<FILE> ./<FILE>
-```
-
-Give the destination a file name. With `.` as the destination, the command
-fails with `ERROR open .: is a directory`.
 
 ## Restore into a different S3 bucket
 
@@ -202,6 +182,6 @@ The task ends by printing the number of posts that it rebuilt:
 :output-only:
 
 Rebaking post markdown for 'default'
-        9 / 9 (100.0%)
-9 posts done!
+       12 / 12 (100.0%)
+12 posts done!
 ```

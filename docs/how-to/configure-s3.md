@@ -32,7 +32,7 @@ goes into the `blocked` status and names it, for example:
 
 While the charm copies the assets to the bucket, `juju status` shows the unit in
 the `maintenance` status with the message `Running S3 migration`. In a test
-deployment, the copy took about 30 seconds. The unit then returns to `active`.
+deployment, the copy took 20 to 30 seconds. The unit then returns to `active`.
 The charm repeats this step each time the Discourse configuration changes.
 
 ## Verify the S3 configuration
@@ -63,9 +63,9 @@ To store the backups that Discourse creates in a bucket, set `s3_backup_bucket`:
 juju config discourse-k8s s3_backup_bucket=<BACKUP_BUCKET>
 ```
 
-Discourse then stores its backup archives in that bucket, under `default/`.
-Read {ref}`how_to_backup_and_restore` before you rely on these backups:
-Discourse can't create them when it uses PostgreSQL 16.
+This option only sets where Discourse puts the backups that it creates itself.
+Read {ref}`how_to_backup_and_restore` first: Discourse can't create these
+backups with this charm at the moment.
 
 ## Serve assets through a CDN
 

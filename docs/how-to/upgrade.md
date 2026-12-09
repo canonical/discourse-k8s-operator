@@ -8,9 +8,9 @@ the new Discourse version before it serves requests again.
 
 Plan for a short outage, even if the application has several units. Kubernetes
 replaces the pods in quick succession, without waiting for the first replaced
-unit to serve requests again. In a test with two units, no unit served requests
-for almost a minute, and both units served requests again less than two minutes
-after the refresh started.
+unit to serve requests again. In tests with two units, no unit served requests
+for 30 to 50 seconds, and both units served requests again less than two
+minutes after the refresh started.
 
 ## Back up the database
 
@@ -31,14 +31,14 @@ The `Rev` and `Channel` columns show them:
 :output-only:
 
 Model              Controller          Cloud/Region        Version  SLA          Timestamp
-discourse-upgrade  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  22:56:53Z
+discourse-upgrade  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  13:15:13Z
 
-App            Version   Status  Scale  Charm          Channel        Rev  Address         Exposed  Message
-discourse-k8s  2026.7.3  active      2  discourse-k8s  latest/stable  326  10.152.183.205  no
+App            Version   Status  Scale  Charm          Channel        Rev  Address        Exposed  Message
+discourse-k8s  2026.7.3  active      2  discourse-k8s  latest/stable  326  10.152.183.47  no
 
-Unit              Workload  Agent  Address      Ports  Message
-discourse-k8s/0*  active    idle   10.1.160.94
-discourse-k8s/1   active    idle   10.1.160.97
+Unit              Workload  Agent  Address       Ports  Message
+discourse-k8s/0*  active    idle   10.1.154.248
+discourse-k8s/1   active    idle   10.1.154.251
 ```
 
 Refresh the charm to the latest revision in its channel:
@@ -87,18 +87,18 @@ Discourse version:
 :output-only:
 
 Model              Controller          Cloud/Region        Version  SLA          Timestamp
-discourse-upgrade  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  23:08:17Z
+discourse-upgrade  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  13:17:26Z
 
 App             Version   Status  Scale  Charm           Channel      Rev  Address         Exposed  Message
-discourse-k8s   2026.7.7  active      2  discourse-k8s   latest/edge  333  10.152.183.205  no
-postgresql-k8s  16.15     active      1  postgresql-k8s  16/stable    957  10.152.183.216  no
-redis-k8s       7.2.5     active      1  redis-k8s       latest/edge   42  10.152.183.202  no
+discourse-k8s   2026.7.7  active      2  discourse-k8s   latest/edge  333  10.152.183.47   no
+postgresql-k8s  16.15     active      1  postgresql-k8s  16/stable    957  10.152.183.164  no
+redis-k8s       7.2.5     active      1  redis-k8s       latest/edge   42  10.152.183.144  no
 
-Unit               Workload  Agent  Address      Ports  Message
-discourse-k8s/0*   active    idle   10.1.160.99
-discourse-k8s/1    active    idle   10.1.160.98
-postgresql-k8s/0*  active    idle   10.1.160.95         Primary
-redis-k8s/0*       active    idle   10.1.160.89
+Unit               Workload  Agent  Address       Ports  Message
+discourse-k8s/0*   active    idle   10.1.154.253
+discourse-k8s/1    active    idle   10.1.154.252
+postgresql-k8s/0*  active    idle   10.1.154.247         Primary
+redis-k8s/0*       active    idle   10.1.154.250
 ```
 
 If the deployment uses Redis and you want to move it to Valkey, continue with
@@ -111,24 +111,35 @@ It is recommended to take a database backup before starting an upgrade from pod-
 
 When upgrading from the pod-spec charm some downtime is to be expected. The existing Deployment will be deleted and a new StatefulSet will be created from scratch. Hence, the charm will be unresponsive while the discourse image resource is downloaded from the Charmhub registry and the first unit is spun up.
 
-The [Nginx Ingress Integrator charm](https://charmhub.io/nginx-ingress-integrator) should now be deployed alongside the Discourse charm and related and configured appropriately to provision the ingress resources as they are not provided by sidecar charms. You can do this as follows:
+The [Nginx Ingress Integrator charm](https://charmhub.io/nginx-ingress-integrator) should now be deployed alongside the Discourse charm and related and configured appropriately to provision the ingress resources as they are not provided by sidecar charms. After upgrading to the sidecar version, deploy and relate it:
 
 ```
-# After upgrading to the sidecar version
 juju deploy nginx-ingress-integrator
 juju relate nginx-ingress-integrator discourse-k8s
-# If you require TLS (per below):
-juju config nginx-ingress-integrator tls-secret-name=YOUR_TLS_SECRET_NAME
-# If your cluster has RBAC:
+```
+
+If you require TLS, set the name of the Kubernetes secret that holds the certificate:
+
+```
+juju config nginx-ingress-integrator tls-secret-name=<TLS_SECRET_NAME>
+```
+
+If your cluster has RBAC, give the charm access to the cluster:
+
+```
 juju trust nginx-ingress-integrator --scope cluster
 ```
 
-Because the pod-spec charm doesn't [store state](https://discourse.charmhub.io/t/keeping-state-in-juju-controllers-in-operator-framework/3303) in the Juju controller, during the upgrade the charm stored state will be lost, so the database relations will have to be recreated in order to exchange the connection details again. This can be done by running:
+Because the pod-spec charm doesn't [store state](https://discourse.charmhub.io/t/keeping-state-in-juju-controllers-in-operator-framework/3303) in the Juju controller, during the upgrade the charm stored state will be lost, so the database relations will have to be recreated in order to exchange the connection details again. First remove the relations:
 
 ```
 juju remove-relation redis-k8s:redis discourse-k8s:redis
-juju remove-relation  postgresql-k8s discourse-k8s
+juju remove-relation postgresql-k8s discourse-k8s
+```
 
+Wait until `juju status --relations` no longer lists the two relations. If you add them again before that, Juju refuses with the error `relation ... is dying, but not yet removed`. Then add the relations again:
+
+```
 juju relate redis-k8s:redis discourse-k8s:redis
 juju relate postgresql-k8s discourse-k8s
 ```

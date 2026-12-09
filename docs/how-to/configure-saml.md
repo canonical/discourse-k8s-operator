@@ -83,13 +83,16 @@ Both are `active`:
 ```{terminal}
 :output-only:
 
-App              Version   Status  Scale  Charm            Channel      Rev  Address         Exposed  Message
-discourse-k8s    2026.7.7  active      1  discourse-k8s    latest/edge  333  10.152.183.231  no
-saml-integrator            active      1  saml-integrator  1/edge       314  10.152.183.207  no
+Model               Controller          Cloud/Region        Version  SLA          Timestamp
+discourse-tutorial  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  10:32:38Z
+
+App              Version   Status  Scale  Charm            Channel      Rev  Address        Exposed  Message
+discourse-k8s    2026.7.7  active      1  discourse-k8s    latest/edge  333  10.152.183.81  no
+saml-integrator            active      1  saml-integrator  1/edge       314  10.152.183.61  no
 
 Unit                Workload  Agent  Address       Ports  Message
-discourse-k8s/0*    active    idle   10.1.160.81
-saml-integrator/0*  active    idle   10.1.160.105
+discourse-k8s/0*    active    idle   10.1.154.229
+saml-integrator/0*  active    idle   10.1.154.240
 ```
 
 Discourse now publishes its service provider metadata at

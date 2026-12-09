@@ -93,6 +93,9 @@ test with `strict`, 80 requests sent in quick succession from one address got
 50 responses with the status `200` and 30 with the status `429`. With `none`,
 all 80 got the status `200`.
 
+The limit doesn't apply to clients with a private IP address: the same 80
+requests from a private address all got the status `200` with `strict`.
+
 If you set a level that doesn't exist, the charm goes into the `blocked` status
 with this message:
 

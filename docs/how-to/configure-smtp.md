@@ -67,7 +67,7 @@ port:
 ```{terminal}
 :output-only:
 
-Testing sending to email@example.com using 192.0.2.10:2525, username:(none) with no auth.
+Testing sending to email@example.com using 192.0.2.10:2525, username:discourse@example.com with login auth.
 ==================================== ERROR =====================================
 Connection to port 2525 failed:
 Errno::ECONNREFUSED: Connection refused - connect(2) for "192.0.2.10" port 2525
