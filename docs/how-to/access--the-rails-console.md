@@ -2,8 +2,15 @@
 
 # How to access the Rails console
 
-Ideally, the Discourse charm should be handled by interacting with Juju, and everything that can be done with the console should
-be doable with Juju actions. In case there is something that needs to be done with the console anyway, the console can be accessed.
+Manage Discourse through Juju where you can, for example with the charm's
+{ref}`actions <reference_actions>`. For administrative tasks that Juju doesn't
+cover, use the Rails console.
+
+The console loads Discourse's production environment, so the code that you run
+there acts on the live site's data. The upstream
+[Administrative Bulk Operations](https://meta.discourse.org/t/administrative-bulk-operations/118349)
+guide, which lists common console tasks, asks you to have a recent backup
+before you work in the console. See {ref}`how_to_backup_and_restore`.
 
 ## Prerequisites
 
@@ -11,31 +18,70 @@ Have a Discourse deployment active.
 
 ## Access the console
 
-First of all, switch into the Juju Discourse model if necessary:
+Switch to the Juju model that contains Discourse, if necessary:
 
 ```
-juju switch discourse-model
+juju switch <MODEL_NAME>
 ```
 
-Then SSH into the Discourse unit:
+Open a shell in the Discourse container of the leader unit:
 
 ```
-juju ssh --container discourse discourse-k8s/leader bash   
+juju ssh --container discourse discourse-k8s/leader bash
 ```
 
-Now access the console using Pebble:
+Start the console with Pebble:
 
 ```
 pebble exec --user=_daemon_ --context=discourse -w=/srv/discourse/app -ti -- /srv/discourse/app/bin/bundle exec rails console
 ```
 
-If the output of the last command contains something similar to this:
+The console is ready when it shows the `discourse(prod)` prompt:
 
 ```{terminal}
 :output-only:
 
-Loading production environment (Rails 7.0.5.1)
-irb(main):001:0>
+Loading production environment (Rails 8.1.4.1)
+discourse(prod):001>
 ```
 
-Congratulations, you have accessed the rails console.
+Enter Ruby code at the prompt. For example, to show the Discourse version:
+
+```
+Discourse::VERSION::STRING
+```
+
+The console prints the result:
+
+```{terminal}
+:output-only:
+
+=> "2026.7.7"
+```
+
+Enter `exit` to leave the console, and `exit` again to close the shell in the
+container.
+
+For the options of `pebble exec`, see the
+[Pebble CLI reference](https://ubuntu.com/docs/pebble/reference/cli-commands/#reference-pebble-exec-command).
+
+## Run a single command
+
+To run Ruby code without opening the console, pass the code to `rails runner`.
+Put the whole remote command in quotes, so that the Ruby code reaches the
+container unchanged:
+
+```
+juju ssh --container discourse discourse-k8s/leader "pebble exec --user=_daemon_ --context=discourse -w=/srv/discourse/app -- /srv/discourse/app/bin/rails runner \"puts Discourse::VERSION::STRING\""
+```
+
+The command prints the result:
+
+```{terminal}
+:output-only:
+
+2026.7.7
+```
+
+Without the outer quotes, the command prints an empty line instead of the
+result.

@@ -2,9 +2,110 @@
 
 # How to upgrade
 
-Upgrades are done just by running the `juju refresh` subcommand. Juju, Kubernetes, and Discourse then work together to ensure that one pod is upgraded to the new version and makes any database schema changes before the rest of the pods are upgraded in their turn.
+Upgrade the Discourse charm with `juju refresh`. A refresh replaces the charm
+and the Discourse image, and each unit applies the database schema changes of
+the new Discourse version before it serves requests again.
 
-## Upgrading from pod-spec to sidecar
+Plan for a short outage, even if the application has several units. Kubernetes
+replaces the pods in quick succession, without waiting for the first replaced
+unit to serve requests again. In a test with two units, no unit served requests
+for almost a minute, and both units served requests again less than two minutes
+after the refresh started.
+
+## Back up the database
+
+An upgrade can change the database schema, so back up the database first. See
+{ref}`how_to_backup_and_restore`.
+
+## Refresh the charm
+
+Check the revision and the channel that the application runs:
+
+```
+juju status discourse-k8s
+```
+
+The `Rev` and `Channel` columns show them:
+
+```{terminal}
+:output-only:
+
+Model              Controller          Cloud/Region        Version  SLA          Timestamp
+discourse-upgrade  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  22:56:53Z
+
+App            Version   Status  Scale  Charm          Channel        Rev  Address         Exposed  Message
+discourse-k8s  2026.7.3  active      2  discourse-k8s  latest/stable  326  10.152.183.205  no
+
+Unit              Workload  Agent  Address      Ports  Message
+discourse-k8s/0*  active    idle   10.1.160.94
+discourse-k8s/1   active    idle   10.1.160.97
+```
+
+Refresh the charm to the latest revision in its channel:
+
+```
+juju refresh discourse-k8s
+```
+
+If the application already runs that revision, Juju reports that there is
+nothing to do:
+
+```{terminal}
+:output-only:
+
+charm "discourse-k8s": already up-to-date
+```
+
+To move to another channel, name the channel:
+
+```
+juju refresh discourse-k8s --channel <CHANNEL>
+```
+
+For example, a refresh from `latest/stable` to `latest/edge` prints:
+
+```{terminal}
+:output-only:
+
+Added charm-hub charm "discourse-k8s", revision 333 in channel latest/edge, to the model
+no change to endpoints in space "alpha": database, grafana-dashboard, logging, metrics-endpoint, nginx-route, oauth, redis, restart, saml, valkey
+```
+
+For the other options of the command, see {ref}`juju refresh <juju:command-juju-refresh>`.
+
+## Verify the upgrade
+
+While the upgrade runs, `juju status` shows each unit with messages such as
+`stopping charm software`, `Awaiting restart operation`, and
+`Executing migrations`.
+
+The upgrade is complete when all the units are `active` again. Run
+`juju status` to check that the application shows the new revision and the new
+Discourse version:
+
+```{terminal}
+:output-only:
+
+Model              Controller          Cloud/Region        Version  SLA          Timestamp
+discourse-upgrade  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  23:08:17Z
+
+App             Version   Status  Scale  Charm           Channel      Rev  Address         Exposed  Message
+discourse-k8s   2026.7.7  active      2  discourse-k8s   latest/edge  333  10.152.183.205  no
+postgresql-k8s  16.15     active      1  postgresql-k8s  16/stable    957  10.152.183.216  no
+redis-k8s       7.2.5     active      1  redis-k8s       latest/edge   42  10.152.183.202  no
+
+Unit               Workload  Agent  Address      Ports  Message
+discourse-k8s/0*   active    idle   10.1.160.99
+discourse-k8s/1    active    idle   10.1.160.98
+postgresql-k8s/0*  active    idle   10.1.160.95         Primary
+redis-k8s/0*       active    idle   10.1.160.89
+```
+
+If the deployment uses Redis and you want to move it to Valkey, continue with
+the `valkey` section of {ref}`reference_integrations`, which describes the
+switch.
+
+## Migrate from the pod-spec charm
 
 It is recommended to take a database backup before starting an upgrade from pod-spec to the sidecar version of the discourse-k8s charm.
 

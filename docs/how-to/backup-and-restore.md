@@ -2,57 +2,206 @@
 
 # How to back up and restore Discourse
 
-This document shows how to back up and restore Discourse.
+There are two ways to back up and restore Discourse:
 
-There are two ways to backup and restore Discourse. The
-first one is using the backup functionality provided by Discourse.
+- Back up and restore the database with
+  [Charmed PostgreSQL K8s](https://charmhub.io/postgresql-k8s) or
+  [Charmed PostgreSQL](https://charmhub.io/postgresql).
+- Use the backup feature of Discourse itself.
 
-The second one consists in backing up and restoring the database directly,
-that can be done easily thanks to [Charmed PostgreSQL](https://charmhub.io/postgresql)
-and [Charmed PostgreSQL K8s](https://charmhub.io/postgresql-k8s).
+With PostgreSQL 16, which the {ref}`deployment tutorial <tutorial>` deploys,
+use the first way. The backup feature of Discourse doesn't work there.
 
-For this How-to, it is supposed that S3 has been configured (see [how to configure S3](./configure-s3.md).
-Running the Discourse Operator without S3 configured is not recommended as it will not work in HA mode and
-it is risky and data loss can happen if the workload container is restarted.
+This guide assumes that S3 is configured (see {ref}`how_to_configure_s3`).
+Running the Discourse charm without S3 is not recommended: it doesn't work with
+more than one unit, and data can be lost when the workload container restarts.
 
-## Backup and restore using Discourse backup functionality
+## Back up the PostgreSQL database
 
-It is recommended to configure the `s3_backup_bucket` to a bucket that will store the
-backups (see [how to configure S3](./configure-s3.md)). If  `s3_backup_bucket` is not set,
-the backups will be placed in one of the workload containers,
-in the path `/srv/discourse/app/public/backups/`. This will make HA deployments work incorrectly.
-Besides, it will be necessary to get the backup files and put them in a more secure place,
-using Discourse admin interface or [`juju scp`](https://documentation.ubuntu.com/juju/3.6/reference/juju-cli/list-of-juju-cli-commands/scp/).
+If the restored Discourse can use the same S3 bucket, you only need to back up
+the database. The commands in this section use the `postgresql-k8s` application
+from the tutorial.
 
-A backup can be made by a site administrator using the web interface. See
+Charmed PostgreSQL stores its backups in S3-compatible storage, and reaches the
+storage through the [S3 Integrator](https://charmhub.io/s3-integrator) charm.
+The backup tool needs a storage endpoint that uses TLS.
+
+Deploy S3 Integrator:
+
+```
+juju deploy s3-integrator --channel=1/stable
+```
+
+Give it the access key of the storage:
+
+```
+juju run s3-integrator/leader sync-s3-credentials access-key=<ACCESS_KEY> secret-key=<SECRET_KEY>
+```
+
+Set the endpoint and the region of the storage, the bucket, and the path of the
+backups in the bucket:
+
+```
+juju config s3-integrator endpoint=<S3_ENDPOINT> bucket=<BUCKET> path=<PATH> region=<REGION>
+```
+
+Integrate S3 Integrator with PostgreSQL:
+
+```
+juju integrate s3-integrator postgresql-k8s
+```
+
+When both applications are `active`, create a backup:
+
+```
+juju run postgresql-k8s/leader create-backup
+```
+
+The action reports the result:
+
+```{terminal}
+:output-only:
+
+backup-status: backup created
+```
+
+List the backups:
+
+```
+juju run postgresql-k8s/leader list-backups
+```
+
+The new backup has the status `finished`:
+
+```{terminal}
+:output-only:
+
+backups: |-
+  Storage bucket name: pg-backups
+  Backups base path: /postgresql/backup/
+
+  backup-id            | action              | status   | reference-backup-id  | LSN start/stop          | start-time           | finish-time          | timeline | backup-path
+  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  2026-12-08T23:17:10Z | full backup         | finished | None                 | 0/6000028 / 0/60037F8   | 2026-12-08T23:17:10Z | 2026-12-08T23:17:39Z | 1        | /discourse-upgrade.patroni-postgresql-k8s/20261208-231710F
+```
+
+The Charmed PostgreSQL documentation has the options for each storage
+provider, and the credentials to save for a later restore:
+
+- [Configure S3 for AWS](https://canonical.com/data/postgresql/docs/16/how-to/back-up-and-restore/configure-s3-aws/)
+- [Configure S3 for RadosGW](https://canonical.com/data/postgresql/docs/16/how-to/back-up-and-restore/configure-s3-radosgw/)
+- [How to create a backup](https://canonical.com/data/postgresql/docs/16/how-to/back-up-and-restore/create-a-backup/)
+
+## Restore the PostgreSQL database
+
+To restore a backup into the deployment that created it, pass the `backup-id`
+from the first column of the `list-backups` output:
+
+```
+juju run postgresql-k8s/leader restore backup-id=<BACKUP_ID>
+```
+
+The action starts the restore:
+
+```{terminal}
+:output-only:
+
+restore-status: restore started
+```
+
+During the restore, `juju status` shows the PostgreSQL unit in the
+`maintenance` status with the message `restoring backup`. The unit returns to
+`active` when the restore is complete. In a test with a small database, the
+restore took about four and a half minutes, and the Discourse unit stayed
+`active` throughout.
+
+The restore returns the database to the state of the backup, so content that
+was created after the backup is gone.
+
+For the prerequisites of a restore, see
+[How to restore a local backup](https://canonical.com/data/postgresql/docs/16/how-to/back-up-and-restore/restore-a-backup/).
+To restore the backup into a new deployment, see
+[How to migrate a cluster](https://canonical.com/data/postgresql/docs/16/how-to/back-up-and-restore/migrate-a-cluster/).
+
+## Back up with the Discourse backup feature
+
+````{warning}
+The backup feature of Discourse doesn't work when Discourse uses PostgreSQL 16.
+The Discourse image contains the PostgreSQL 14 client, which refuses to dump a
+newer server, so the backup fails with these messages:
+
+```
+pg_dump: error: server version: 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1); pg_dump version: 14.24 (Ubuntu 14.24-0ubuntu0.22.04.1)
+pg_dump: error: aborting because of server version mismatch
+```
+
+A backup that is started from the web interface fails in the same way, and
+Discourse sends the administrator a "Backup failed" message. Restoring a
+Discourse backup archive into this deployment fails too.
+````
+
+A site administrator can create a backup from the web interface. See
 [Create, download, and restore a backup of your Discourse database](https://meta.discourse.org/t/create-download-and-restore-a-backup-of-your-discourse-database/122710/1)
-for the full process.
+for the full process. Discourse can also create backups on a schedule. See
+[Configure automatic backups for Discourse](https://meta.discourse.org/t/configure-automatic-backups-for-discourse/14855/1).
 
-Backups can also be configured to be automatically created. See [Configure automatic backups for Discourse](https://meta.discourse.org/t/configure-automatic-backups-for-discourse/14855/1) for the full process.
+If `s3_backup_bucket` is set, Discourse stores the backups in that bucket (see
+{ref}`how_to_configure_s3`). Otherwise, Discourse stores them in one of the
+workload containers, in `/srv/discourse/app/public/backups/default/`. Backups in
+a container don't work correctly with more than one unit, and you need to copy
+them to a safer place. Copy a backup with the Discourse admin interface or with
+{ref}`juju scp <juju:command-juju-scp>`:
 
-## Backup and restore using PostgreSQL
+```
+juju scp --container discourse discourse-k8s/0:/srv/discourse/app/public/backups/default/<FILE> ./<FILE>
+```
 
-If the same S3 bucket can be used in the restored Discourse instance, then it is only necessary
-to backup the database.
+Give the destination a file name. With `.` as the destination, the command
+fails with `ERROR open .: is a directory`.
 
-This can be easily done with [Charmed PostgreSQL](https://charmhub.io/postgresql) and [Charmed PostgreSQL K8s](https://charmhub.io/postgresql-k8s).
-See [How to create and list backups in Charmed PostgreSQL](https://canonical-charmed-postgresql.readthedocs-hosted.com/14/how-to/back-up-and-restore/create-a-backup/)
-or [How to create and list backups in Charmed PostgreSQL K8s](https://canonical.com/data/postgresql/docs/14/how-to/back-up-and-restore/create-a-backup/) for the full procedure.
+## Restore into a different S3 bucket
 
-To restore Discourse, once it is deployed and configured as the Discourse instance to restore, it is only necessary
-to restore the database. The instructions, depending on the configuration, can be found in the next links:
+The S3 bucket contains all the uploaded files. Back up the bucket too. This
+guide doesn't explain how.
 
- - Charmed PostgreSQL. Local backup: https://charmhub.io/postgresql/docs/h-restore-backup
- - Charmed PostgreSQL. Migrate a cluster: https://canonical.com/data/postgresql/docs/14/how-to/back-up-and-restore/migrate-a-cluster/
- - Charmed PostgreSQL K8s. Local backup: https://canonical.com/data/postgresql/docs/14/h-restore-backup/
- - Charmed PostgreSQL K8s. Migrate a cluster: https://canonical.com/data/postgresql/docs/14/how-to/back-up-and-restore/migrate-a-cluster/
+If the restored Discourse uses another bucket than the original one, extra steps
+are needed. See
+[Moving from one S3 bucket to another](https://meta.discourse.org/t/moving-from-one-s3-bucket-to-another/184779)
+for the procedure. It ends with a remap of the bucket's domain name and a
+rebuild of the posts.
 
-## S3 and the backup and restore procedure
+Run the remap in the Discourse container:
 
-If S3 is configured, the S3 bucket contains all the uploaded files. This information should also be backed up,
-but it is not explained in this How-to.
+```
+juju ssh --container discourse discourse-k8s/0 pebble exec --context=discourse --user=_daemon_ -w=/srv/discourse/app/ -- /srv/discourse/app/bin/bundle exec script/discourse remap --force <OLD_BUCKET_DOMAIN> <NEW_BUCKET_DOMAIN>
+```
 
-If the S3 bucket used in the restored Discourse is not the same bucket as the original one, extra steps must be
-done, see [moving from one S3 bucket to another](https://meta.discourse.org/t/moving-from-one-s3-bucket-to-another/184779)
-for more information. You can run the remap command with: `juju ssh --container discourse discourse-k8s/0 pebble  exec --context=discourse --user=_daemon_ -w=/srv/discourse/app/ -- bundle exec /srv/discourse/app/script/discourse backup`
-and rake tasks with a command like: `juju ssh --container discourse discourse-k8s/0 pebble exec --context=discourse --user=_daemon_ -w=/srv/discourse/app/ -- bundle exec rake posts:rebake`.
+The `--force` option skips the confirmation that the command asks for before
+it rewrites data. The command reports what it does:
+
+```{terminal}
+:output-only:
+
+Rewriting all occurrences of old-bucket.example.com to new-bucket.example.com
+WILL RUN ON 'default' DB
+
+Remapping tables on default...
+
+Done
+```
+
+Then rebuild the posts:
+
+```
+juju ssh --container discourse discourse-k8s/0 pebble exec --context=discourse --user=_daemon_ -w=/srv/discourse/app/ -- bundle exec rake posts:rebake
+```
+
+The task ends by printing the number of posts that it rebuilt:
+
+```{terminal}
+:output-only:
+
+Rebaking post markdown for 'default'
+        9 / 9 (100.0%)
+9 posts done!
+```

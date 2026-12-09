@@ -2,6 +2,12 @@
 
 # Changelog
 
+## 2026-12-09
+
+- docs: Update the how-to guides after running each of them end to end: correct the
+  steps that failed, and add commands, expected output, and links to upstream
+  documentation.
+
 ## 2026-12-04
 
 - Prefer the `valkey` relation over the `redis` relation when both are related, instead of
