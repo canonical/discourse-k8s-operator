@@ -185,6 +185,50 @@ def test_database_port_is_propagated_from_relation(
 
 
 @pytest.mark.parametrize(
+    "pg_version, expected_status",
+    [
+        pytest.param(
+            "14.24",
+            BlockedStatus("PostgreSQL 15 or later is required, related version is 14.24"),
+            id="PostgreSQL 14 is unsupported",
+        ),
+        pytest.param("15.0", ActiveStatus(), id="PostgreSQL 15 is supported"),
+        pytest.param("16.15", ActiveStatus(), id="PostgreSQL 16 is supported"),
+        pytest.param(None, ActiveStatus(), id="Missing version is not checked"),
+        pytest.param("unknown", ActiveStatus(), id="Unparseable version is not checked"),
+    ],
+)
+def test_postgresql_version_check(
+    base_state, postgresql_relation, redis_relation, pg_version, expected_status
+):
+    """
+    arrange: provide a database relation advertising the given PostgreSQL version.
+    act: run the pebble ready hook.
+    assert: the charm blocks without running migrations on unsupported versions and
+        becomes active otherwise.
+    """
+    ctx = testing.Context(DiscourseCharm)
+    remote_app_data = dict(postgresql_relation.remote_app_data)
+    if pg_version is not None:
+        remote_app_data["version"] = pg_version
+    database_relation = testing.Relation(
+        endpoint="database",
+        interface="postgresql_client",
+        remote_app_data=remote_app_data,
+    )
+
+    state_in = testing.State(**{**base_state, "relations": [database_relation, redis_relation]})
+    container = state_in.get_container(CONTAINER_NAME)
+    state_out = ctx.run(ctx.on.pebble_ready(container), state_in)
+
+    assert state_out.unit_status == expected_status
+    migration_ran = any(
+        "db:migrate" in exec_args.command for exec_args in ctx.exec_history.get(CONTAINER_NAME, [])
+    )
+    assert migration_ran == (expected_status == ActiveStatus())
+
+
+@pytest.mark.parametrize(
     "config, expected_status",
     [
         pytest.param(
