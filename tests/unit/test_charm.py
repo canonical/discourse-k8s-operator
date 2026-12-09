@@ -195,7 +195,7 @@ def test_database_port_is_propagated_from_relation(
         pytest.param("15.0", ActiveStatus(), id="PostgreSQL 15 is supported"),
         pytest.param("16.15", ActiveStatus(), id="PostgreSQL 16 is supported"),
         pytest.param(None, ActiveStatus(), id="Missing version is not checked"),
-        pytest.param("unknown", ActiveStatus(), id="Unparseable version is not checked"),
+        pytest.param("unknown", ActiveStatus(), id="Unparsable version is not checked"),
     ],
 )
 def test_postgresql_version_check(
