@@ -41,6 +41,7 @@ from constants import (
     DISCOURSE_PATH,
     LOG_PATHS,
     MAX_CATEGORY_NESTING_LEVELS,
+    MIN_POSTGRESQL_MAJOR_VERSION,
     OAUTH_RELATION_NAME,
     PROMETHEUS_PORT,
     REQUIRED_S3_SETTINGS,
@@ -614,6 +615,14 @@ class DiscourseCharm(CharmBase):
         """
         if not self._database.is_relation_ready():
             self.model.unit.status = WaitingStatus("Waiting for database relation")
+            self._stop_service()
+            return False
+        unsupported_pg_version = self._database.get_unsupported_postgresql_version()
+        if unsupported_pg_version:
+            self.model.unit.status = BlockedStatus(
+                f"PostgreSQL {MIN_POSTGRESQL_MAJOR_VERSION} or later is required, "
+                f"related version is {unsupported_pg_version}"
+            )
             self._stop_service()
             return False
         if self.valkey.is_related:
