@@ -7,6 +7,7 @@
 - docs: Update the how-to guides after running each of them end to end: correct the
   steps that failed, and add commands, expected output, and links to upstream
   documentation.
+- docs: Fix the ingress command and the Multipass instance name in the tutorial.
 
 ## 2026-12-04
 

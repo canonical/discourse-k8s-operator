@@ -16,7 +16,7 @@ multipass launch 24.04 --name charm-tutorial-vm --cpus 4 --memory 8G --disk 50G
 ```
 When using a Multipass VM, make sure to replace `127.0.0.1` IP addresses with the
 VM IP in steps that assume you're running locally. To get the IP address of the
-Multipass instance run `multipass info discourse-tutorial-vm`.
+Multipass instance run `multipass info charm-tutorial-vm`.
 ````
 
 This tutorial requires the following software to be installed on your working station
@@ -35,10 +35,10 @@ sudo concierge prepare -p microk8s
 This first command installs Concierge, and the second command uses Concierge to install
 and configure Juju and MicroK8s.
 
-MicroK8s must have an NGINX ingress controller enabled. Complete this requirement by running:
+MicroK8s must have an ingress controller enabled. Complete this requirement by running:
 
 ```
-microk8s enable ingress
+sudo microk8s enable ingress
 ```
 
 For more details, see [Add-on: Ingress](https://microk8s.io/docs/addon-ingress).
