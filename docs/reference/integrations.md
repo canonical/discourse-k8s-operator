@@ -13,7 +13,8 @@ _Supported charms_: [`postgresql-k8s`](https://charmhub.io/postgresql-k8s),
 [PostgreSQL](https://charmhub.io/postgresql)
 
 Database integration is a required relation for the Discourse charm to supply
-structured data storage for Discourse.
+structured data storage for Discourse. Discourse requires PostgreSQL 15 or later;
+the charm goes to blocked status when related to an older PostgreSQL version.
 
 Database integrate command:
 
