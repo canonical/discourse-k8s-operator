@@ -22,14 +22,33 @@ from .pg_restore_utils import is_retryable_pg_restore_error
 logger = logging.getLogger(__name__)
 
 
+def _find_db_relation_secret_uri(juju: jubilant.Juju, units: list[str]) -> str | None:
+    """Return the PostgreSQL ``secret-user`` URI from the ``database`` relation, if published.
+
+    ``show-unit`` reports the remote application's databag on Juju 3, but the
+    unit's own application databag on Juju 4. Checking both sides of the relation
+    finds the PostgreSQL databag on either version.
+    """
+    for unit in units:
+        show_unit = json.loads(juju.cli("show-unit", "--format", "json", unit))
+        for relation in show_unit[unit].get("relation-info", []):
+            if relation["endpoint"] != "database":
+                continue
+            secret_uri = relation.get("application-data", {}).get("secret-user")
+            if secret_uri:
+                return secret_uri
+    return None
+
+
 def _wait_for_db_relation_credentials(
-    juju: jubilant.Juju, app_unit: str, timeout: int = 60
+    juju: jubilant.Juju, units: list[str], timeout: int = 60
 ) -> tuple[str, str]:
     """Wait for database relation credentials to be available via Juju secrets.
 
     Args:
         juju: Juju instance
-        app_unit: Unit name (e.g. "discourse-k8s/0")
+        units: One unit of each side of the database relation
+            (e.g. ["discourse-k8s/0", "postgresql-k8s/0"])
         timeout: Maximum seconds to wait
 
     Returns:
@@ -41,15 +60,7 @@ def _wait_for_db_relation_credentials(
     """
     start = time.time()
     while time.time() - start < timeout:
-        show_unit = json.loads(juju.cli("show-unit", "--format", "json", app_unit))
-        relation_info = show_unit[app_unit]["relation-info"]
-        database_relation = next(
-            (relation for relation in relation_info if relation["endpoint"] == "database"),
-            None,
-        )
-        secret_uri = (
-            database_relation["application-data"].get("secret-user") if database_relation else None
-        )
+        secret_uri = _find_db_relation_secret_uri(juju, units)
         if secret_uri:
             secret_id = secret_uri.rsplit("/", 1)[-1]
             db_credentials = json.loads(
@@ -279,7 +290,7 @@ def test_db_migration(  # noqa: C901
     # Cannot use simple 'juju wait-for relation' because we need the actual credentials
     # (passed via Juju secrets), not just relation presence.
     db_relation_user, db_relation_password = _wait_for_db_relation_credentials(
-        juju, discourse_app_name + "/0", timeout=60
+        juju, [discourse_app_name + "/0", pg_app_name + "/0"], timeout=60
     )
 
     db_effective_user = _get_database_effective_user(

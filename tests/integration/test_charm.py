@@ -265,6 +265,14 @@ def test_relations(
         """All apps active and Discourse is serving HTTP responses."""
         return jubilant.all_active(status) and srv_status_ok()
 
+    def relation_removed(status, endpoint):
+        """Whether the relation is gone, so it can be integrated again.
+
+        Juju 4 may still list a relation (and reject a new one) after the charm
+        has already reacted to its removal.
+        """
+        return not status.apps[app.name].relations.get(endpoint)
+
     # The charm should be active when starting this test
     juju.wait(all_active_and_serving)
     assert srv_status().status_code == 200
@@ -286,7 +294,9 @@ def test_relations(
     # Removing the relation to postgresql should disable the charm
     juju.remove_relation(app.name, database_endpoint)
     juju.wait(
-        lambda status: status.apps[app.name].is_waiting and srv_status_raises_connection_error()
+        lambda status: relation_removed(status, "database")
+        and status.apps[app.name].is_waiting
+        and srv_status_raises_connection_error()
     )
 
     juju.integrate(app.name, database_endpoint)
@@ -296,7 +306,9 @@ def test_relations(
     # Removing the relation to redis should disable the charm
     juju.remove_relation(app.name, "redis-k8s")
     juju.wait(
-        lambda status: status.apps[app.name].is_waiting and srv_status_raises_connection_error()
+        lambda status: relation_removed(status, "redis")
+        and status.apps[app.name].is_waiting
+        and srv_status_raises_connection_error()
     )
 
     juju.integrate(app.name, "redis-k8s")
@@ -305,7 +317,11 @@ def test_relations(
 
     # Removing the relation to ingress should keep the charm active
     juju.remove_relation(app.name, "nginx-ingress-integrator")
-    juju.wait(lambda status: status.apps[app.name].is_active and srv_status_ok())
+    juju.wait(
+        lambda status: relation_removed(status, "nginx-route")
+        and status.apps[app.name].is_active
+        and srv_status_ok()
+    )
     assert srv_status().status_code == 200
 
     juju.integrate(app.name, "nginx-ingress-integrator")
