@@ -17,6 +17,7 @@ from botocore.config import Config
 from charm import PROMETHEUS_PORT
 
 from . import types
+from .conftest import JUJU_WAIT_TIMEOUT
 
 logger = logging.getLogger(__name__)
 
@@ -274,7 +275,7 @@ def test_relations(
         return not status.apps[app.name].relations.get(endpoint)
 
     # The charm should be active when starting this test
-    juju.wait(all_active_and_serving)
+    juju.wait(all_active_and_serving, timeout=JUJU_WAIT_TIMEOUT)
     assert srv_status().status_code == 200
 
     status = juju.status()
@@ -296,11 +297,12 @@ def test_relations(
     juju.wait(
         lambda status: relation_removed(status, "database")
         and status.apps[app.name].is_waiting
-        and srv_status_raises_connection_error()
+        and srv_status_raises_connection_error(),
+        timeout=JUJU_WAIT_TIMEOUT,
     )
 
     juju.integrate(app.name, database_endpoint)
-    juju.wait(all_active_and_serving)
+    juju.wait(all_active_and_serving, timeout=JUJU_WAIT_TIMEOUT)
     assert srv_status().status_code == 200
 
     # Removing the relation to redis should disable the charm
@@ -308,11 +310,12 @@ def test_relations(
     juju.wait(
         lambda status: relation_removed(status, "redis")
         and status.apps[app.name].is_waiting
-        and srv_status_raises_connection_error()
+        and srv_status_raises_connection_error(),
+        timeout=JUJU_WAIT_TIMEOUT,
     )
 
     juju.integrate(app.name, "redis-k8s")
-    juju.wait(all_active_and_serving)
+    juju.wait(all_active_and_serving, timeout=JUJU_WAIT_TIMEOUT)
     assert srv_status().status_code == 200
 
     # Removing the relation to ingress should keep the charm active
@@ -320,10 +323,11 @@ def test_relations(
     juju.wait(
         lambda status: relation_removed(status, "nginx-route")
         and status.apps[app.name].is_active
-        and srv_status_ok()
+        and srv_status_ok(),
+        timeout=JUJU_WAIT_TIMEOUT,
     )
     assert srv_status().status_code == 200
 
     juju.integrate(app.name, "nginx-ingress-integrator")
-    juju.wait(all_active_and_serving)
+    juju.wait(all_active_and_serving, timeout=JUJU_WAIT_TIMEOUT)
     assert srv_status().status_code == 200
