@@ -2,6 +2,12 @@
 
 # Changelog
 
+## 2026-12-10
+
+- docs: Add what a second test round showed to the SMTP, SAML, and backup guides:
+  the output of a successful test email, what `smtp_domain` and STARTTLS do, how the
+  first sign-in and the group sync behave, and a bucket move from start to finish.
+
 ## 2026-12-09
 
 - docs: Update the how-to guides after running each of them end to end: correct the

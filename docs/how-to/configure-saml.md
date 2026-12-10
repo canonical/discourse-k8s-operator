@@ -67,6 +67,12 @@ juju config discourse-k8s saml_sync_groups=<GROUP_1>,<GROUP_2>
 Set this option only after you integrate the charms. Without the integration,
 the option blocks the charm.
 
+Create the groups in Discourse first, because the sync doesn't create them.
+When a user signs in, Discourse adds the user to each listed group that the
+identity provider sends in the `memberOf` attribute, and removes the user from
+the listed groups that the identity provider no longer sends. Discourse doesn't
+add the user to groups that aren't in the list.
+
 For how the plugin handles groups, see the
 [discourse-saml](https://github.com/discourse/discourse-saml) documentation.
 
@@ -98,9 +104,14 @@ saml-integrator/0*  active    idle   10.1.154.240
 Discourse now publishes its service provider metadata at
 `https://<HOSTNAME>/auth/saml/metadata`, with `https://<HOSTNAME>` as its entity
 ID. Use the metadata to register Discourse with your identity provider.
+Discourse doesn't sign its authentication requests, so the identity provider
+must accept unsigned requests from Discourse.
 
 You don't need to enable the SAML plugin in the Discourse settings. The login
 page offers SAML, and choosing it sends the browser to your identity provider.
+After the sign-in there, a user who already has a Discourse account with the
+same email address is logged in. A new user gets the sign-up form of Discourse,
+filled in with the data from the identity provider.
 
 ```{note}
 The `force_saml_login` option doesn't turn off the other ways to log in: users

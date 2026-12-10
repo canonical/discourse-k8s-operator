@@ -215,6 +215,10 @@ If you are following the tutorial in your local machine, modify your `/etc/hosts
 echo "127.0.0.1 discourse-k8s" | sudo tee -a /etc/hosts
 ```
 
+In a Multipass instance, the line is lost when the instance restarts, because
+cloud-init rewrites `/etc/hosts` at each start. Add the line again after a
+restart.
+
 After that, visit `http://discourse-k8s` to reach Discourse, using the credentials returned from the `create-user` action to login.
 
 ### Clean up the environment

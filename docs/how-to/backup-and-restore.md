@@ -125,11 +125,11 @@ restore-status: restore started
 During the restore, `juju status` shows the PostgreSQL unit in the
 `maintenance` status with the message `restoring backup`. The unit returns to
 `active` when the restore is complete. In tests with a small database, the
-restore took three to five minutes.
+restore took three to six minutes.
 
 The Discourse unit stays `active` during the restore, but pages that read the
-database return errors until the database is back, which took about one minute
-in a test. Discourse then works again without a restart.
+database return errors until the database is back. In tests, this took between
+one and five minutes. Discourse then works again without a restart.
 
 The restore returns the database to the state of the backup, so content that
 was created after the backup is gone.
@@ -147,8 +147,15 @@ guide doesn't explain how.
 If the restored Discourse uses another bucket than the original one, extra steps
 are needed. See
 [Moving from one S3 bucket to another](https://meta.discourse.org/t/moving-from-one-s3-bucket-to-another/184779)
-for the procedure. It ends with a remap of the bucket's domain name and a
-rebuild of the posts.
+for the procedure. In short: copy the files to the new bucket, set `s3_bucket`
+to the new bucket (see {ref}`how_to_configure_s3`), remap the domain name of
+the bucket, and rebuild the posts.
+
+Until the remap, the posts and the records of the uploaded files still point
+to the old bucket. The domain name of a bucket is the host in the address of an
+uploaded file. For example, in the address
+`//uploads-b.s3.example.com/original/1X/<FILE>.png`, it is
+`uploads-b.s3.example.com`.
 
 Run the remap in the Discourse container:
 
@@ -157,16 +164,20 @@ juju ssh --container discourse discourse-k8s/0 pebble exec --context=discourse -
 ```
 
 The `--force` option skips the confirmation that the command asks for before
-it rewrites data. The command reports what it does:
+it rewrites data. The command reports what it does, and in which tables it
+changed rows. For example, after a move from the bucket `uploads-b` to the
+bucket `uploads-c`:
 
 ```{terminal}
 :output-only:
 
-Rewriting all occurrences of old-bucket.example.com to new-bucket.example.com
+Rewriting all occurrences of uploads-b.s3.example.com to uploads-c.s3.example.com
 WILL RUN ON 'default' DB
 
 Remapping tables on default...
 
+posts=1
+uploads=1
 Done
 ```
 
@@ -182,6 +193,9 @@ The task ends by printing the number of posts that it rebuilt:
 :output-only:
 
 Rebaking post markdown for 'default'
-       12 / 12 (100.0%)
-12 posts done!
+        8 / 8 (100.0%)
+8 posts done!
 ```
+
+The posts then point to the new bucket, and the uploaded files load from
+there.
