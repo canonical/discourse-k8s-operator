@@ -15,6 +15,7 @@ from .conftest import (
     POSTGRESQL_BASE,
     POSTGRESQL_CHANNEL,
     POSTGRESQL_PLUGIN_CONFIG,
+    postgresql_force,
 )
 from .pg_restore_utils import is_retryable_pg_restore_error
 
@@ -138,6 +139,7 @@ def test_db_migration(  # noqa: C901
         base=POSTGRESQL_BASE,
         trust=True,
         config={"profile": "testing"},
+        force=postgresql_force(juju),
     )
     juju.wait(lambda status: jubilant.all_active(status, pg_app_name), timeout=JUJU_WAIT_TIMEOUT)
     juju.config(pg_app_name, POSTGRESQL_PLUGIN_CONFIG)

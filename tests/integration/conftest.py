@@ -42,6 +42,17 @@ POSTGRESQL_PLUGIN_CONFIG = {
     "plugin-pg-trgm-enable": True,
     "plugin-vector-enable": True,
 }
+
+
+def postgresql_force(juju: jubilant.Juju) -> bool:
+    """Whether postgresql-k8s must be deployed with --force on this controller.
+
+    Every postgresql-k8s 16 revision declares ``assumes: juju < 4``, so Juju 4
+    refuses to deploy it unless forced.
+    """
+    return juju.version().major >= 4
+
+
 SAML_KUBECONFIG_CANDIDATES = (
     "~/.kube/config",
     "/var/snap/microk8s/current/credentials/client.config",
@@ -296,6 +307,7 @@ def app_fixture(
         base=POSTGRESQL_BASE,
         trust=True,
         config={"profile": "testing"},
+        force=postgresql_force(juju),
     )
     juju.deploy("redis-k8s", base="ubuntu@22.04", channel="latest/edge")
     juju.wait(
