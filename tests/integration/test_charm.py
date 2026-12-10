@@ -175,7 +175,7 @@ def generate_s3_config(s3_address: str) -> Dict:
         "bucket": "tests",
         "region": "us-east-1",
         "ip_address": s3_address,
-        # radosgw runs on port 7480 to avoid conflict with microk8s nginx ingress on port 80.
+        # radosgw runs on port 7480 to avoid conflicting with an ingress controller on port 80.
         "endpoint": "http://s3.localhost.localstack.cloud:7480",
     }
 

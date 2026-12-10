@@ -78,7 +78,7 @@ def _deploy_saml_test_idp(model_name: str) -> SamlK8sTestHelper:
     """Deploy the SAML IdP helper with a resolved kubeconfig.
 
     The helper runs outside Juju and talks directly to Kubernetes. In CI and
-    shared dev machines, $KUBECONFIG is not always exported even when MicroK8s
+    shared dev machines, $KUBECONFIG is not always exported even when a cluster
     is available, so we resolve a usable kubeconfig path before deployment.
     """
     kube_config = _resolve_saml_kube_config()
@@ -148,7 +148,7 @@ def app_config():
 
 
 def _host_ip() -> str | None:
-    """Return the host's primary outbound IP, reachable from microk8s pods."""
+    """Return the host's primary outbound IP, reachable from Kubernetes pods."""
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(("8.8.8.8", 80))
@@ -163,7 +163,7 @@ def _host_ip() -> str | None:
 def s3_address(pytestconfig: pytest.Config):
     """Provides the S3 service IP address to be used in integration tests.
 
-    Defaults to the host's primary IP so microk8s pods can reach radosgw
+    Defaults to the host's primary IP so Kubernetes pods can reach radosgw
     on the runner without needing --s3-address to be passed explicitly.
     """
     yield pytestconfig.getoption("--s3-address") or _host_ip()
