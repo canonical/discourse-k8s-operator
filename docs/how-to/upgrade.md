@@ -107,11 +107,169 @@ switch.
 
 ## Migrate from the pod-spec charm
 
-It is recommended to take a database backup before starting an upgrade from pod-spec to the sidecar version of the discourse-k8s charm.
+Revision 6 of the charm is the last pod-spec revision: Juju runs Discourse in a
+Kubernetes Deployment. Later revisions are sidecar charms, which run Discourse
+in a StatefulSet. During the migration, Juju deletes the Deployment and its
+ingress and creates the StatefulSet from scratch, so Discourse is unavailable
+from the moment you stop the application until the ingress exists again.
 
-When upgrading from the pod-spec charm some downtime is to be expected. The existing Deployment will be deleted and a new StatefulSet will be created from scratch. Hence, the charm will be unresponsive while the discourse image resource is downloaded from the Charmhub registry and the first unit is spun up.
+Migrate to revision 28 of the charm, which deploys Discourse 2.8.14. It is the
+last revision with the `db` endpoint that the PostgreSQL charm of a pod-spec
+deployment provides. Juju refuses a refresh to a later revision:
 
-The [Nginx Ingress Integrator charm](https://charmhub.io/nginx-ingress-integrator) should now be deployed alongside the Discourse charm and related and configured appropriately to provision the ingress resources as they are not provided by sidecar charms. After upgrading to the sidecar version, deploy and relate it:
+```{terminal}
+:output-only:
+
+ERROR cannot upgrade application "discourse-k8s" to charm "ch:amd64/focal/discourse-k8s-249": would break relation "discourse-k8s:db postgresql-k8s:db"
+```
+
+Later revisions use the `database` endpoint. To go past revision 28, you also
+have to move the data to a PostgreSQL charm that provides this endpoint. This
+guide doesn't cover that move.
+
+The steps were tested with Juju 2.9.61, from revision 6 of the charm with
+revision 20 of the `postgresql-k8s` charm.
+
+### Check the configuration
+
+Revision 28 doesn't have the following configuration options of the pod-spec
+charm:
+
+* `db_name`: The sidecar charm only uses a database with the name `discourse`.
+  See {ref}`how_to_upgrade_rename_database`.
+* `redis_host`: Redis must be a charm that is integrated with Discourse. See
+  {ref}`how_to_upgrade_redis_charm`.
+* `tls_secret_name`: The Nginx Ingress Integrator charm takes the name of the
+  secret. See {ref}`how_to_upgrade_add_ingress`.
+* `discourse_image`, `image_user`, and `image_pass`: The image is a resource of
+  the charm.
+* `max_body_size`.
+
+(how_to_upgrade_redis_charm)=
+
+### Deploy Redis as a charm
+
+Skip this step if Redis is already a charm that is integrated with Discourse.
+
+If the pod-spec deployment uses `redis_host` to connect to a Redis server,
+deploy the Redis charm before the migration:
+
+```
+juju deploy redis-k8s --channel latest/edge
+```
+
+Wait until `juju status` shows the `redis-k8s` unit as `active`. Then integrate
+it with Discourse:
+
+```
+juju relate discourse-k8s redis-k8s
+```
+
+Juju replaces the Discourse pod, and Discourse connects to the Redis charm
+instead of the server that `redis_host` names. Wait until the `discourse-k8s`
+unit is `active` again. In a test, this took three minutes.
+
+Don't leave this step for later. If you add the relation after the refresh, the
+`redis-relation-changed` hook of the Discourse unit fails, and it fails again
+each time Juju retries it.
+
+### Stop the application
+
+Back up the database first. For example, write a dump from the PostgreSQL pod
+to a file:
+
+```
+kubectl exec -n <MODEL_NAME> postgresql-k8s-0 -c postgresql-k8s -- pg_dump -U postgres -Fc discourse-k8s > discourse-k8s.dump
+```
+
+Juju refuses to refresh a pod-spec charm to a sidecar charm while the
+application has units. Remove the units:
+
+```
+juju scale-application discourse-k8s 0
+```
+
+Wait until `juju status discourse-k8s` no longer lists a unit. The Discourse pod
+needs up to half a minute longer to stop. Check that it is gone:
+
+```
+kubectl get pods -n <MODEL_NAME>
+```
+
+The list must not contain a `discourse-k8s` pod other than
+`discourse-k8s-operator-0`.
+
+(how_to_upgrade_rename_database)=
+
+### Rename the database
+
+The pod-spec charm keeps its data in a database that has the name of the
+application, `discourse-k8s`, unless `db_name` sets another name. The sidecar
+charm only uses a database with the name `discourse`. If there is none, the
+charm gets a new, empty database, and the forum starts without its content.
+
+Rename the database in the PostgreSQL pod:
+
+```
+kubectl exec -n <MODEL_NAME> postgresql-k8s-0 -c postgresql-k8s -- psql -U postgres -c 'ALTER DATABASE "discourse-k8s" RENAME TO discourse'
+```
+
+The command prints `ALTER DATABASE`. If it fails with the error
+`database "discourse-k8s" is being accessed by other users`, the Discourse pod
+is still stopping. Run the command again.
+
+### Refresh the charm
+
+With `--revision`, Juju 2.9 attaches the newest Discourse image to the charm.
+Revision 28 can't start that image, and the unit fails with the error
+`unknown user discourse`. Download the reference to the image that was released
+with revision 28:
+
+```
+curl -sL -o discourse-image.json https://api.charmhub.io/api/v1/resources/download/charm_40GyibqDE9fwtHzhbCfYzIIdbmSKSJQJ.discourse-image_21
+```
+
+The file contains the location of the image and a token to download it.
+Refresh the charm with this image, and add a unit again:
+
+```
+juju refresh discourse-k8s --revision 28 --resource discourse-image=./discourse-image.json
+juju scale-application discourse-k8s 1
+```
+
+The unit downloads the image, applies the database schema changes, and compiles
+the assets. In tests, with the image already on the node, the unit was `active`
+two minutes after the second command. Run `juju status` to follow it. The data
+is migrated when the unit is `active` and the application shows Discourse
+2.8.14:
+
+```{terminal}
+:output-only:
+
+Model     Controller  Cloud/Region        Version  SLA          Timestamp
+podspec5  podspec29   microk8s/localhost  2.9.61   unsupported  20:27:08-05:00
+
+App             Version                       Status  Scale  Charm           Channel        Rev  Address         Exposed  Message
+discourse-k8s   2.8.14                        active      1  discourse-k8s   latest/stable   28  10.152.183.161  no
+postgresql-k8s  res:postgresql-image@8a72e11  active      1  postgresql-k8s  latest/stable   20  10.152.183.60   no       Pod configured
+redis-k8s       7.2.5                         active      1  redis-k8s       latest/edge     42  10.152.183.167  no
+
+Unit               Workload  Agent  Address      Ports     Message
+discourse-k8s/0*   active    idle   10.1.231.77
+postgresql-k8s/0*  active    idle   10.1.231.74  5432/TCP  Pod configured
+redis-k8s/0*       active    idle   10.1.231.78
+```
+
+After the migration, PostgreSQL has a `discourse-k8s` database again. It is
+empty, and Discourse doesn't use it.
+
+(how_to_upgrade_add_ingress)=
+
+### Add the ingress
+
+A sidecar charm doesn't create the ingress. Deploy the
+[Nginx Ingress Integrator charm](https://charmhub.io/nginx-ingress-integrator)
+and integrate it with Discourse:
 
 ```
 juju deploy nginx-ingress-integrator
@@ -130,37 +288,5 @@ If your cluster has RBAC, give the charm access to the cluster:
 juju trust nginx-ingress-integrator --scope cluster
 ```
 
-Because the pod-spec charm doesn't [store state](https://discourse.charmhub.io/t/keeping-state-in-juju-controllers-in-operator-framework/3303) in the Juju controller, during the upgrade the charm stored state will be lost, so the database relations will have to be recreated in order to exchange the connection details again. First remove the relations:
-
-```
-juju remove-relation redis-k8s:redis discourse-k8s:redis
-juju remove-relation postgresql-k8s discourse-k8s
-```
-
-Wait until `juju status --relations` no longer lists the two relations. If you add them again before that, Juju refuses with the error `relation ... is dying, but not yet removed`. Then add the relations again:
-
-```
-juju relate redis-k8s:redis discourse-k8s:redis
-juju relate postgresql-k8s discourse-k8s
-```
-
-Note also that the following configuration options have been dropped, so manual intervention to prepare for the upgrade might be needed.
-
-* `db_name`: Customizing the name of the database Discourse connects to is not supported anymore. The database will have to be renamed to `discourse`, in order for the charm to be able to connect to it.
-* `redis_host`: Using a Redis instance not provided by a charm is not supported anymore. Redis should now be deployed as a charm and related to Discourse. The charm will automatically retrieve all the settings needed to connect to it from the relation. You can do this as follows:
-
-```
-juju deploy redis-k8s --channel latest/edge
-juju relate discourse-k8s redis-k8s
-```
-
-* `tls_secret_name`: Providing the TLS secret with the charm configuration is not supported anymore. The secret must be provided now using the [Nginx Ingress Integrator charm](https://charmhub.io/nginx-ingress-integrator) using the `tls-secret-name` option. See above for an example.
-
-Given that the image is now packed and released as a charm resource, the following configuration options have been dropped too:
-
-* `discourse_image`
-* `image_user`
-* `image_pass`
-
-<!-- TODO: Replace with intersphinx ref - could not find target for attach-resource CLI command -->
-You can use a different image than the one deployed by default with the charm using the [attach-resource](https://documentation.ubuntu.com/juju/3.6/reference/juju-cli/list-of-juju-cli-commands/attach-resource/) Juju command.
+Discourse answers on its hostname again when `juju status` shows the
+`nginx-ingress-integrator` unit as `active`.

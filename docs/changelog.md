@@ -7,6 +7,9 @@
 - docs: Add what a second test round showed to the SMTP, SAML, and backup guides:
   the output of a successful test email, what `smtp_domain` and STARTTLS do, how the
   first sign-in and the group sync behave, and a bucket move from start to finish.
+- docs: Rewrite the pod-spec migration section of the upgrade guide after testing it on
+  Juju 2.9: the target revision, the scale-down, the database rename, the image to
+  attach, and when to add the Redis charm.
 
 ## 2026-12-09
 
