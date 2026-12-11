@@ -20,6 +20,8 @@
 
 ## 2026-12-09
 
+- Set the unit to blocked status when related to PostgreSQL lower than 15, which
+  Discourse no longer supports, instead of retrying the failing database migration.
 - docs: Update the how-to guides after running each of them end to end: correct the
   steps that failed, and add commands, expected output, and links to upstream
   documentation.

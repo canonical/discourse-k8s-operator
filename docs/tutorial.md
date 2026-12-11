@@ -85,7 +85,7 @@ juju add-model discourse-tutorial
 Discourse requires connections to PostgreSQL and Valkey. For more information, see the {ref}`Charm Integrations <reference_integrations>`.
 
 ```{note}
-Discourse requires PostgreSQL extensions to be available in the relation.
+Discourse requires PostgreSQL 15 or later, with extensions available in the relation.
 Valkey support requires the Discourse charm from `latest/edge`. Use Valkey's
 `9/edge` channel, which provides the client permissions required by Discourse.
 ```
