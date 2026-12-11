@@ -88,6 +88,7 @@ The new backup has the status `finished`:
 
 ```{terminal}
 :output-only:
+:scroll:
 
 backups: |-
   Storage bucket name: pg-backups
