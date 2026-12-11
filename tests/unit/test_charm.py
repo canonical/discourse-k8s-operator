@@ -189,7 +189,7 @@ def test_database_port_is_propagated_from_relation(
     [
         pytest.param(
             "14.24",
-            BlockedStatus("PostgreSQL 15 or later is required, related version is 14.24"),
+            BlockedStatus("PostgreSQL 15 or later is required, integrated version is 14.24"),
             id="PostgreSQL 14 is unsupported",
         ),
         pytest.param("15.0", ActiveStatus(), id="PostgreSQL 15 is supported"),
