@@ -164,7 +164,7 @@ juju deploy nginx-ingress-integrator
 To check if RBAC is enabled run the following command:
 
 ```
-sudo microk8s status | grep rbac
+sudo microk8s status --addon rbac
 ```
 
 If it is enabled, then the output should be like the following:
@@ -172,10 +172,10 @@ If it is enabled, then the output should be like the following:
 ```{terminal}
 :output-only:
 
-rbac                 # (core) Role-Based Access Control for authorisation
+enabled
 ```
 
-If the output is empty then RBAC is not enabled.
+If the output is `disabled` then RBAC is not enabled.
 
 If your cluster has RBAC enabled, you'll be prompted to run the following command:
 
