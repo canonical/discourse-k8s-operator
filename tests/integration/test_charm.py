@@ -17,6 +17,7 @@ from botocore.config import Config
 from charm import PROMETHEUS_PORT
 
 from . import types
+from .conftest import JUJU_WAIT_TIMEOUT
 
 logger = logging.getLogger(__name__)
 
@@ -175,7 +176,7 @@ def generate_s3_config(s3_address: str) -> Dict:
         "bucket": "tests",
         "region": "us-east-1",
         "ip_address": s3_address,
-        # radosgw runs on port 7480 to avoid conflict with microk8s nginx ingress on port 80.
+        # radosgw runs on port 7480 to avoid conflicting with an ingress controller on port 80.
         "endpoint": "http://s3.localhost.localstack.cloud:7480",
     }
 
@@ -265,8 +266,16 @@ def test_relations(
         """All apps active and Discourse is serving HTTP responses."""
         return jubilant.all_active(status) and srv_status_ok()
 
+    def relation_removed(status, endpoint):
+        """Whether the relation is gone, so it can be integrated again.
+
+        Juju 4 may still list a relation (and reject a new one) after the charm
+        has already reacted to its removal.
+        """
+        return not status.apps[app.name].relations.get(endpoint)
+
     # The charm should be active when starting this test
-    juju.wait(all_active_and_serving)
+    juju.wait(all_active_and_serving, timeout=JUJU_WAIT_TIMEOUT)
     assert srv_status().status_code == 200
 
     status = juju.status()
@@ -286,28 +295,39 @@ def test_relations(
     # Removing the relation to postgresql should disable the charm
     juju.remove_relation(app.name, database_endpoint)
     juju.wait(
-        lambda status: status.apps[app.name].is_waiting and srv_status_raises_connection_error()
+        lambda status: relation_removed(status, "database")
+        and status.apps[app.name].is_waiting
+        and srv_status_raises_connection_error(),
+        timeout=JUJU_WAIT_TIMEOUT,
     )
 
     juju.integrate(app.name, database_endpoint)
-    juju.wait(all_active_and_serving)
+    juju.wait(all_active_and_serving, timeout=JUJU_WAIT_TIMEOUT)
     assert srv_status().status_code == 200
 
     # Removing the relation to redis should disable the charm
     juju.remove_relation(app.name, "redis-k8s")
     juju.wait(
-        lambda status: status.apps[app.name].is_waiting and srv_status_raises_connection_error()
+        lambda status: relation_removed(status, "redis")
+        and status.apps[app.name].is_waiting
+        and srv_status_raises_connection_error(),
+        timeout=JUJU_WAIT_TIMEOUT,
     )
 
     juju.integrate(app.name, "redis-k8s")
-    juju.wait(all_active_and_serving)
+    juju.wait(all_active_and_serving, timeout=JUJU_WAIT_TIMEOUT)
     assert srv_status().status_code == 200
 
     # Removing the relation to ingress should keep the charm active
     juju.remove_relation(app.name, "nginx-ingress-integrator")
-    juju.wait(lambda status: status.apps[app.name].is_active and srv_status_ok())
+    juju.wait(
+        lambda status: relation_removed(status, "nginx-route")
+        and status.apps[app.name].is_active
+        and srv_status_ok(),
+        timeout=JUJU_WAIT_TIMEOUT,
+    )
     assert srv_status().status_code == 200
 
     juju.integrate(app.name, "nginx-ingress-integrator")
-    juju.wait(all_active_and_serving)
+    juju.wait(all_active_and_serving, timeout=JUJU_WAIT_TIMEOUT)
     assert srv_status().status_code == 200

@@ -42,6 +42,17 @@ POSTGRESQL_PLUGIN_CONFIG = {
     "plugin-pg-trgm-enable": True,
     "plugin-vector-enable": True,
 }
+
+
+def postgresql_force(juju: jubilant.Juju) -> bool:
+    """Whether postgresql-k8s must be deployed with --force on this controller.
+
+    Every postgresql-k8s 16 revision declares ``assumes: juju < 4``, so Juju 4
+    refuses to deploy it unless forced.
+    """
+    return juju.version().major >= 4
+
+
 SAML_KUBECONFIG_CANDIDATES = (
     "~/.kube/config",
     "/var/snap/microk8s/current/credentials/client.config",
@@ -78,7 +89,7 @@ def _deploy_saml_test_idp(model_name: str) -> SamlK8sTestHelper:
     """Deploy the SAML IdP helper with a resolved kubeconfig.
 
     The helper runs outside Juju and talks directly to Kubernetes. In CI and
-    shared dev machines, $KUBECONFIG is not always exported even when MicroK8s
+    shared dev machines, $KUBECONFIG is not always exported even when a cluster
     is available, so we resolve a usable kubeconfig path before deployment.
     """
     kube_config = _resolve_saml_kube_config()
@@ -148,7 +159,7 @@ def app_config():
 
 
 def _host_ip() -> str | None:
-    """Return the host's primary outbound IP, reachable from microk8s pods."""
+    """Return the host's primary outbound IP, reachable from Kubernetes pods."""
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(("8.8.8.8", 80))
@@ -163,7 +174,7 @@ def _host_ip() -> str | None:
 def s3_address(pytestconfig: pytest.Config):
     """Provides the S3 service IP address to be used in integration tests.
 
-    Defaults to the host's primary IP so microk8s pods can reach radosgw
+    Defaults to the host's primary IP so Kubernetes pods can reach radosgw
     on the runner without needing --s3-address to be passed explicitly.
     """
     yield pytestconfig.getoption("--s3-address") or _host_ip()
@@ -296,6 +307,7 @@ def app_fixture(
         base=POSTGRESQL_BASE,
         trust=True,
         config={"profile": "testing"},
+        force=postgresql_force(juju),
     )
     juju.deploy("redis-k8s", base="ubuntu@22.04", channel="latest/edge")
     juju.wait(
