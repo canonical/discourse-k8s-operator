@@ -8,6 +8,7 @@
   descriptions, split long commands over several lines, link the PostgreSQL
   documentation through intersphinx, and add links for backing up an S3 bucket and
   for moving the data off the legacy PostgreSQL charm.
+- chore: Update ImageMagick to 7.1.2-36 in the Discourse rock.
 
 ## 2026-12-10
 
