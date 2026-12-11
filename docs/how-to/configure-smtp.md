@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    "description lang=en": "Learn how to configure SMTP in your Discourse charm deployment."
+---
+
 (how_to_configure_smtp)=
 
 # How to configure SMTP
@@ -15,7 +21,8 @@ server. The `smtp_port` option defaults to `587`. Set it if your server uses
 another port:
 
 ```
-juju config discourse-k8s smtp_address=<SMTP_HOST> smtp_port=<SMTP_PORT> smtp_domain=<DOMAIN>
+juju config discourse-k8s smtp_address=<SMTP_HOST> \
+  smtp_port=<SMTP_PORT> smtp_domain=<DOMAIN>
 ```
 
 These options don't set the sender address of the emails. Discourse takes it
@@ -30,7 +37,8 @@ that the server uses: `login`, `plain`, or `cram_md5`. The default is `none`.
 Set the credentials with `smtp_username` and `smtp_password`:
 
 ```
-juju config discourse-k8s smtp_authentication=login smtp_username=<USERNAME> smtp_password=<PASSWORD>
+juju config discourse-k8s smtp_authentication=login \
+  smtp_username=<USERNAME> smtp_password=<PASSWORD>
 ```
 
 ## Configure TLS
@@ -51,7 +59,7 @@ Discourse treats any other spelling as enabled. For example,
 `smtp_force_tls=False` turns implicit TLS on, and `smtp_enable_start_tls=False`
 leaves STARTTLS on.
 
-For example, to verify the certificate of the server:
+For example, verify the certificate of the server:
 
 ```
 juju config discourse-k8s smtp_openssl_verify_mode=peer

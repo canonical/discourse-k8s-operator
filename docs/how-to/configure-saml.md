@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    "description lang=en": "Learn how to configure SAML in your Discourse charm deployment."
+---
+
 (how_to_configure_saml)=
 
 # How to configure SAML
@@ -10,7 +16,7 @@ deploys that charm, integrates it with Discourse, and checks the result.
 
 Have a Discourse deployment that users reach over HTTPS, with its hostname
 configured as described in {ref}`how_to_configure_hostname`. The charm only
-accepts a SAML integration when `force_https` is enabled.
+accepts a SAML relation when `force_https` is enabled.
 
 ## Deploy the SAML Integrator
 
@@ -64,10 +70,10 @@ comma-separated list of the group names:
 juju config discourse-k8s saml_sync_groups=<GROUP_1>,<GROUP_2>
 ```
 
-Set this option only after you integrate the charms. Without the integration,
+Set this option only after you integrate the charms. Without the relation,
 the option blocks the charm.
 
-Create the groups in Discourse first, because the sync doesn't create them.
+Create the groups in Discourse first because the sync doesn't create them.
 When a user signs in, Discourse adds the user to each listed group that the
 identity provider sends in the `memberOf` attribute, and removes the user from
 the listed groups that the identity provider no longer sends. Discourse doesn't
@@ -88,6 +94,7 @@ Both are `active`:
 
 ```{terminal}
 :output-only:
+:scroll:
 
 Model               Controller          Cloud/Region        Version  SLA          Timestamp
 discourse-tutorial  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  10:32:38Z
@@ -117,7 +124,7 @@ filled in with the data from the identity provider.
 The `force_saml_login` option doesn't turn off the other ways to log in: users
 can still log in with a username and a password. The option sets the
 `DISCOURSE_SAML_FULL_SCREEN_LOGIN` setting of the SAML plugin, and it blocks the
-charm if you enable it without the integration.
+charm if you enable it without the relation.
 ```
 
 For all the configuration options and their default values, see

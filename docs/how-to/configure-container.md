@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    "description lang=en": "Learn how to configure the Discourse charm container."
+---
+
 (how_to_configure_container)=
 
 # How to configure the container
@@ -59,8 +65,10 @@ with this message, and Discourse keeps running:
 invalid CORS config, `augment_cors_origin` must be enabled or `cors_origin` must be non-empty
 ```
 
+```{important}
 Setting `cors_origin` to `*` accepts requests from every origin. See
 {ref}`explanation_security` before you do so.
+```
 
 ## Grant developer access
 
@@ -82,7 +90,7 @@ IP address. The default is `none`, which turns the limit off.
 | `permissive` | 100 | 1,000 |
 | `strict` | 50 | 200 |
 
-For example, to apply the strictest limit:
+For example, apply the strictest limit:
 
 ```
 juju config discourse-k8s throttle_level=strict
@@ -91,7 +99,7 @@ juju config discourse-k8s throttle_level=strict
 Discourse answers the requests over the limit with the HTTP status `429`. In a
 test with `strict`, 80 requests sent in quick succession from one address got
 50 responses with the status `200` and 30 with the status `429`. With `none`,
-all 80 got the status `200`.
+all 80 requests got the status `200`.
 
 The limit doesn't apply to clients with a private IP address: the same 80
 requests from a private address all got the status `200` with `strict`.

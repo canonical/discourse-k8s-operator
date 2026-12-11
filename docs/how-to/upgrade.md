@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    "description lang=en": "Learn how to upgrade the Discourse charm."
+---
+
 (how_to_upgrade)=
 
 # How to upgrade
@@ -29,6 +35,7 @@ The `Rev` and `Channel` columns show them:
 
 ```{terminal}
 :output-only:
+:scroll:
 
 Model              Controller          Cloud/Region        Version  SLA          Timestamp
 discourse-upgrade  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  13:15:13Z
@@ -62,7 +69,8 @@ To move to another channel, name the channel:
 juju refresh discourse-k8s --channel <CHANNEL>
 ```
 
-For example, a refresh from `latest/stable` to `latest/edge` prints:
+For example, a refresh from `latest/stable` to `latest/edge` prints something
+similar to:
 
 ```{terminal}
 :output-only:
@@ -85,6 +93,7 @@ Discourse version:
 
 ```{terminal}
 :output-only:
+:scroll:
 
 Model              Controller          Cloud/Region        Version  SLA          Timestamp
 discourse-upgrade  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  13:17:26Z
@@ -125,10 +134,14 @@ ERROR cannot upgrade application "discourse-k8s" to charm "ch:amd64/focal/discou
 
 Later revisions use the `database` endpoint. To go past revision 28, you also
 have to move the data to a PostgreSQL charm that provides this endpoint. This
-guide doesn't cover that move.
+guide doesn't cover that move, and it was not tested with Discourse. The
+Charmed PostgreSQL documentation describes it, for a move from the legacy charm
+to the `14/stable` track, in
+{ref}`Migrate data via pg_dump <postgresql-14:migrate-data-via-pg-dump>`.
 
 The steps were tested with Juju 2.9.61, from revision 6 of the charm with
-revision 20 of the `postgresql-k8s` charm.
+revision 20 of the `postgresql-k8s` charm. The commands are those of Juju 2.9,
+which has no `juju integrate` command: this section uses `juju relate` instead.
 
 ### Check the configuration
 
@@ -245,6 +258,7 @@ is migrated when the unit is `active` and the application shows Discourse
 
 ```{terminal}
 :output-only:
+:scroll:
 
 Model     Controller  Cloud/Region        Version  SLA          Timestamp
 podspec5  podspec29   microk8s/localhost  2.9.61   unsupported  20:27:08-05:00

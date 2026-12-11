@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    "description lang=en": "Walk through each step of the process to achieve a basic Discourse deployment."
+---
+
 (tutorial)=
 
 # Deploy the Discourse charm for the first time
@@ -112,6 +118,7 @@ The output should look similar to the following:
 
 ```{terminal}
 :output-only:
+:scroll:
 
 Model               Controller          Cloud/Region        Version  SLA          Timestamp
 discourse-tutorial  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  09:53:25Z

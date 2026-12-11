@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    "description lang=en": "Learn how to configure S3 in your Discourse charm deployment."
+---
+
 (how_to_configure_s3)=
 
 # How to configure S3
@@ -15,7 +21,9 @@ Have an existing S3 bucket, and an access key that can read and write it.
 Enable S3 and set the endpoint, the bucket, its region, and the access key:
 
 ```
-juju config discourse-k8s s3_enabled=true s3_endpoint=<S3_ENDPOINT> s3_bucket=<BUCKET> s3_region=<REGION> s3_access_key_id=<ACCESS_KEY_ID> s3_secret_access_key=<SECRET_ACCESS_KEY>
+juju config discourse-k8s s3_enabled=true s3_endpoint=<S3_ENDPOINT> \
+  s3_bucket=<BUCKET> s3_region=<REGION> s3_access_key_id=<ACCESS_KEY_ID> \
+  s3_secret_access_key=<SECRET_ACCESS_KEY>
 ```
 
 The `s3_endpoint` option defaults to `https://s3.amazonaws.com`. Leave it out

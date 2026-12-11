@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    "description lang=en": "Learn how to access the Rails console to manage your Discourse charm deployment."
+---
+
 (how_to_access_the_rails_console)=
 
 # How to access the Rails console
@@ -11,10 +17,6 @@ there acts on the live site's data. The upstream
 [Administrative Bulk Operations](https://meta.discourse.org/t/administrative-bulk-operations/118349)
 guide, which lists common console tasks, asks you to have a recent backup
 before you work in the console. See {ref}`how_to_backup_and_restore`.
-
-## Prerequisites
-
-Have a Discourse deployment active.
 
 ## Access the console
 
@@ -45,7 +47,7 @@ Loading production environment (Rails 8.1.4.1)
 discourse(prod):001>
 ```
 
-Enter Ruby code at the prompt. For example, to show the Discourse version:
+Enter Ruby code at the prompt. For example, show the Discourse version:
 
 ```
 Discourse::VERSION::STRING

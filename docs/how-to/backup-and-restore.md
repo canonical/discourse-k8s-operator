@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    "description lang=en": "Learn how to back up and restore your Discourse charm deployment."
+---
+
 (how_to_backup_and_restore)=
 
 # How to back up and restore Discourse
@@ -26,8 +32,9 @@ Discourse sends the administrators a "Backup failed" message.
 ````
 
 This guide assumes that S3 is configured (see {ref}`how_to_configure_s3`).
-Running the Discourse charm without S3 is not recommended: it doesn't work with
-more than one unit, and data can be lost when the workload container restarts.
+Running the Discourse charm without S3 is not recommended. Without S3, the
+Discourse charm doesn't work with more than one unit, and data can be lost when
+the workload container restarts.
 
 ## Back up the PostgreSQL database
 
@@ -102,9 +109,9 @@ backups: |-
 The Charmed PostgreSQL documentation has the options for each storage
 provider, and the credentials to save for a later restore:
 
-- [Configure S3 for AWS](https://canonical.com/data/postgresql/docs/16/how-to/back-up-and-restore/configure-s3-aws/)
-- [Configure S3 for RadosGW](https://canonical.com/data/postgresql/docs/16/how-to/back-up-and-restore/configure-s3-radosgw/)
-- [How to create a backup](https://canonical.com/data/postgresql/docs/16/how-to/back-up-and-restore/create-a-backup/)
+- {ref}`Configure S3 for AWS <postgresql:configure-s3-aws>`
+- {ref}`Configure S3 for RadosGW <postgresql:configure-s3-radosgw>`
+- {ref}`How to create a backup <postgresql:create-a-backup>`
 
 ## Restore the PostgreSQL database
 
@@ -136,14 +143,20 @@ The restore returns the database to the state of the backup, so content that
 was created after the backup is gone.
 
 For the prerequisites of a restore, see
-[How to restore a local backup](https://canonical.com/data/postgresql/docs/16/how-to/back-up-and-restore/restore-a-backup/).
+{ref}`How to restore a local backup <postgresql:restore-a-backup>`.
 To restore the backup into a new deployment, see
-[How to migrate a cluster](https://canonical.com/data/postgresql/docs/16/how-to/back-up-and-restore/migrate-a-cluster/).
+{ref}`How to migrate a cluster <postgresql:migrate-a-cluster>`.
 
 ## Restore into a different S3 bucket
 
-The S3 bucket contains all the uploaded files. Back up the bucket too. This
-guide doesn't explain how.
+The S3 bucket contains all the uploaded files, and the database backup doesn't
+include them. Back up the bucket too. How to do that depends on the storage
+provider. For Amazon S3, see
+[Amazon S3 backups](https://docs.aws.amazon.com/aws-backup/latest/devguide/s3-backups.html)
+in the AWS Backup documentation. With any S3-compatible storage, you can copy
+the bucket to a second bucket with a client such as
+[`rclone sync`](https://rclone.org/commands/rclone_sync/). The tests for this
+guide copied a bucket on a Ceph Object Gateway that way.
 
 If the restored Discourse uses another bucket than the original one, extra steps
 are needed. See
@@ -161,7 +174,10 @@ uploaded file. For example, in the address
 Run the remap in the Discourse container:
 
 ```
-juju ssh --container discourse discourse-k8s/0 pebble exec --context=discourse --user=_daemon_ -w=/srv/discourse/app/ -- /srv/discourse/app/bin/bundle exec script/discourse remap --force <OLD_BUCKET_DOMAIN> <NEW_BUCKET_DOMAIN>
+juju ssh --container discourse discourse-k8s/0 pebble exec \
+  --context=discourse --user=_daemon_ -w=/srv/discourse/app/ \
+  -- /srv/discourse/app/bin/bundle exec script/discourse remap \
+  --force <OLD_BUCKET_DOMAIN> <NEW_BUCKET_DOMAIN>
 ```
 
 The `--force` option skips the confirmation that the command asks for before

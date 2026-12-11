@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    "description lang=en": "Learn how to configure the external hostname of the Discourse charm."
+---
+
 (how_to_configure_hostname)=
 
 # How to configure the hostname
@@ -25,6 +31,7 @@ Run `juju status`. The output should look similar to the following:
 
 ```{terminal}
 :output-only:
+:scroll:
 
 Model               Controller          Cloud/Region        Version  SLA          Timestamp
 discourse-tutorial  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  10:11:37Z
@@ -75,6 +82,7 @@ The `HOSTS` column shows the hostname:
 
 ```{terminal}
 :output-only:
+:scroll:
 
 NAME                                        CLASS    HOSTS                   ADDRESS        PORTS   AGE
 relation-11-discourse-example-com-ingress   public   discourse.example.com   10.64.140.43   80      27s
@@ -94,7 +102,10 @@ contains it, such as the pod names in the scheduler statistics. Run the remap
 in the Discourse container:
 
 ```
-juju ssh --container discourse discourse-k8s/0 pebble exec --context=discourse --user=_daemon_ -w=/srv/discourse/app/ -- /srv/discourse/app/bin/bundle exec script/discourse remap --force <OLD_HOSTNAME> <HOSTNAME>
+juju ssh --container discourse discourse-k8s/0 pebble exec \
+  --context=discourse --user=_daemon_ -w=/srv/discourse/app/ \
+  -- /srv/discourse/app/bin/bundle exec script/discourse remap \
+  --force <OLD_HOSTNAME> <HOSTNAME>
 ```
 
 The `--force` option skips the confirmation that the command asks for before

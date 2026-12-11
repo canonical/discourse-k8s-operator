@@ -2,6 +2,13 @@
 
 # Changelog
 
+## 2026-12-11
+
+- docs: Apply review comments to the tutorial and the how-to guides: add page
+  descriptions, split long commands over several lines, link the PostgreSQL
+  documentation through intersphinx, and add links for backing up an S3 bucket and
+  for moving the data off the legacy PostgreSQL charm.
+
 ## 2026-12-10
 
 - docs: Add what a second test round showed to the SMTP, SAML, and backup guides:

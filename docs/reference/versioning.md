@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    "description lang=en": "Technical details about the versioning schema used in the Discourse charm."
+---
+
 (reference_versioning)=
 
 # Versioning
