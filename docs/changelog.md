@@ -2,6 +2,31 @@
 
 # Changelog
 
+## 2026-12-11
+
+- docs: Apply review comments to the tutorial and the how-to guides: add page
+  descriptions, split long commands over several lines, link the PostgreSQL
+  documentation through intersphinx, and add links for backing up an S3 bucket and
+  for moving the data off the legacy PostgreSQL charm.
+
+## 2026-12-10
+
+- docs: Add what a second test round showed to the SMTP, SAML, and backup guides:
+  the output of a successful test email, what `smtp_domain` and STARTTLS do, how the
+  first sign-in and the group sync behave, and a bucket move from start to finish.
+- docs: Rewrite the pod-spec migration section of the upgrade guide after testing it on
+  Juju 2.9: the target revision, the scale-down, the database rename, the image to
+  attach, and when to add the Redis charm.
+
+## 2026-12-09
+
+- Set the unit to blocked status when related to PostgreSQL lower than 15, which
+  Discourse no longer supports, instead of retrying the failing database migration.
+- docs: Update the how-to guides after running each of them end to end: correct the
+  steps that failed, and add commands, expected output, and links to upstream
+  documentation.
+- docs: Fix the ingress command, the RBAC check, and the Multipass steps in the tutorial.
+
 ## 2026-12-04
 
 - Prefer the `valkey` relation over the `redis` relation when both are related, instead of
