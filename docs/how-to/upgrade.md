@@ -135,9 +135,13 @@ ERROR cannot upgrade application "discourse-k8s" to charm "ch:amd64/focal/discou
 Later revisions use the `database` endpoint. To go past revision 28, you also
 have to move the data to a PostgreSQL charm that provides this endpoint. This
 guide doesn't cover that move, and it was not tested with Discourse. The
-Charmed PostgreSQL documentation describes it, for a move from the legacy charm
-to the `14/stable` track, in
-{ref}`Migrate data via pg_dump <postgresql-14:migrate-data-via-pg-dump>`.
+Charmed PostgreSQL documentation describes it in two guides:
+
+- {ref}`Migrate data via pg_dump <postgresql-14:migrate-data-via-pg-dump>`,
+  from the legacy charm to the `14/stable` track.
+- {ref}`How to migrate data from PostgreSQL 14 to 16 <postgresql:migrate-data-from-14-to-16>`.
+  Current revisions of the Discourse charm require PostgreSQL 15 or later (see
+  {ref}`reference_integrations`).
 
 The steps were tested with Juju 2.9.61, from revision 6 of the charm with
 revision 20 of the `postgresql-k8s` charm. The commands are those of Juju 2.9,
