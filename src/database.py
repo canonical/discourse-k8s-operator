@@ -3,11 +3,16 @@
 
 """Provide the DatabaseObserver class to handle database relation and state."""
 
+import logging
 import typing
 
 from charms.data_platform_libs.v0.data_interfaces import DatabaseRequires
 from ops.charm import CharmBase
 from ops.framework import Object
+
+from constants import MIN_POSTGRESQL_MAJOR_VERSION
+
+logger = logging.getLogger(__name__)
 
 DATABASE_NAME = "discourse"
 
@@ -84,3 +89,28 @@ class DatabaseHandler(Object):
             bool: returns True if the relation is ready.
         """
         return self.get_relation_data()["POSTGRES_HOST"] != ""
+
+    def get_unsupported_postgresql_version(self) -> typing.Optional[str]:
+        """Get the related PostgreSQL version if it is older than the minimum supported one.
+
+        The version is read from the "version" field published by the database provider.
+        If the field is missing or cannot be parsed, the version is assumed to be supported.
+
+        Returns:
+            The PostgreSQL version string if it is unsupported, None otherwise.
+        """
+        if not self.database.relations:
+            return None
+        relation_id = self.database.relations[0].id
+        version = self.database.fetch_relation_field(relation_id, "version")
+        if not version:
+            logger.warning("PostgreSQL version not provided in the relation, skipping check")
+            return None
+        try:
+            major_version = int(version.strip().split(".")[0])
+        except ValueError:
+            logger.warning("Unable to parse PostgreSQL version %r, skipping check", version)
+            return None
+        if major_version < MIN_POSTGRESQL_MAJOR_VERSION:
+            return version.strip()
+        return None
