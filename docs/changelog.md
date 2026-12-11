@@ -2,6 +2,11 @@
 
 # Changelog
 
+## 2026-12-09
+
+- Set the unit to blocked status when related to PostgreSQL lower than 15, which
+  Discourse no longer supports, instead of retrying the failing database migration.
+
 ## 2026-12-04
 
 - Prefer the `valkey` relation over the `redis` relation when both are related, instead of
