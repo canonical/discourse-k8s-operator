@@ -621,7 +621,7 @@ class DiscourseCharm(CharmBase):
         if unsupported_pg_version:
             self.model.unit.status = BlockedStatus(
                 f"PostgreSQL {MIN_POSTGRESQL_MAJOR_VERSION} or later is required, "
-                f"related version is {unsupported_pg_version}"
+                f"integrated version is {unsupported_pg_version}"
             )
             self._stop_service()
             return False
