@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    "description lang=en": "Walk through each step of the process to achieve a basic Discourse deployment."
+---
+
 (tutorial)=
 
 # Deploy the Discourse charm for the first time
@@ -14,16 +20,21 @@ You can use Multipass to create an isolated environment by running:
 ```
 multipass launch 24.04 --name charm-tutorial-vm --cpus 4 --memory 8G --disk 50G
 ```
+Then open a shell in the instance, and run all the commands of this tutorial there:
+```
+multipass shell charm-tutorial-vm
+```
 When using a Multipass VM, make sure to replace `127.0.0.1` IP addresses with the
-VM IP in steps that assume you're running locally. To get the IP address of the
-Multipass instance run `multipass info discourse-tutorial-vm`.
+VM IP in steps that you run on your own machine, such as opening Discourse in a
+browser. To get the IP address of the Multipass instance run
+`multipass info charm-tutorial-vm`.
 ````
 
 This tutorial requires the following software to be installed on your working station
 (either locally or in the Multipass VM):
 
-- Juju 3
-- MicroK8s 1.33
+- Juju 3.6
+- MicroK8s 1.36
 
 Use [Concierge](https://github.com/canonical/concierge) to set up Juju and MicroK8s:
 
@@ -35,10 +46,10 @@ sudo concierge prepare -p microk8s
 This first command installs Concierge, and the second command uses Concierge to install
 and configure Juju and MicroK8s.
 
-MicroK8s must have an NGINX ingress controller enabled. Complete this requirement by running:
+MicroK8s must have an ingress controller enabled. Complete this requirement by running:
 
 ```
-microk8s enable ingress
+sudo microk8s enable ingress
 ```
 
 For more details, see [Add-on: Ingress](https://microk8s.io/docs/addon-ingress).
@@ -60,18 +71,6 @@ juju bootstrap microk8s tutorial-controller
 3. Inspect the Kubernetes resources created
 4. Create an admin user and log in
 5. Clean up the environment
-
-### Shell into the Multipass VM
-
-```{note}
-If you're working locally, you don't need to do this step.
-```
-
-To be able to work inside the Multipass VM first you need to log in with the following command:
-
-```
-multipass shell charm-tutorial-vm
-```
 
 ### Add a Juju model for the tutorial
 
@@ -119,31 +118,32 @@ The output should look similar to the following:
 
 ```{terminal}
 :output-only:
+:scroll:
 
-Model               Controller  Cloud/Region        Version  SLA          Timestamp
-discourse-tutorial  microk8s    microk8s/localhost  3.5.4    unsupported  14:07:18+03:00
+Model               Controller          Cloud/Region        Version  SLA          Timestamp
+discourse-tutorial  concierge-microk8s  microk8s/localhost  3.6.30   unsupported  09:53:25Z
 
-App             Version    Status  Scale  Charm           Channel      Rev  Address         Exposed  Message
-discourse-k8s   2026.7.3   active      1  discourse-k8s   latest/edge  318  10.152.183.231  no
-postgresql-k8s  16.x       active      1  postgresql-k8s  16/stable    381  10.152.183.143  no
-valkey          9.0.4      active      1  valkey          9/edge       158  10.152.183.188  no
+App             Version   Status  Scale  Charm           Channel      Rev  Address         Exposed  Message
+discourse-k8s   2026.7.7  active      1  discourse-k8s   latest/edge  333  10.152.183.81   no
+postgresql-k8s  16.15     active      1  postgresql-k8s  16/stable    957  10.152.183.186  no
+valkey          9.0.4     active      1  valkey          9/edge       180  10.152.183.161  no
 
-Unit               Workload  Agent  Address      Ports  Message
-discourse-k8s/0*   active    idle   10.1.32.182
-postgresql-k8s/0*  active    idle   10.1.32.184         Primary
-valkey/0*          active    idle   10.1.32.181
+Unit               Workload  Agent  Address       Ports  Message
+discourse-k8s/0*   active    idle   10.1.154.218
+postgresql-k8s/0*  active    idle   10.1.154.217         Primary
+valkey/0*          active    idle   10.1.154.209
 
-Integration provider           Requirer                       Interface          Type     Message
-discourse-k8s:restart          discourse-k8s:restart          rolling_op         peer
-postgresql-k8s:database        discourse-k8s:database         postgresql_client  regular
-postgresql-k8s:database-peers  postgresql-k8s:database-peers  postgresql_peers   peer
-postgresql-k8s:restart         postgresql-k8s:restart         rolling_op         peer
-postgresql-k8s:upgrade         postgresql-k8s:upgrade         upgrade            peer
-valkey:valkey-client           discourse-k8s:valkey           valkey_client      regular
-valkey:valkey-peers            valkey:valkey-peers            valkey_peers       peer
-valkey:status-peers            valkey:status-peers            status_peers       peer
-valkey:refresh-v-three         valkey:refresh-v-three         refresh            peer
-valkey:rollingops-peers        valkey:rollingops-peers        rollingops-peers   peer
+Integration provider            Requirer                        Interface          Type     Message
+discourse-k8s:restart           discourse-k8s:restart           rolling_op         peer
+postgresql-k8s:database         discourse-k8s:database          postgresql_client  regular
+postgresql-k8s:database-peers   postgresql-k8s:database-peers   postgresql_peers   peer
+postgresql-k8s:refresh-v-three  postgresql-k8s:refresh-v-three  refresh            peer
+postgresql-k8s:restart          postgresql-k8s:restart          rolling_op         peer
+valkey:refresh-v-three          valkey:refresh-v-three          refresh            peer
+valkey:rollingops-peers         valkey:rollingops-peers         rollingops-peers   peer
+valkey:status-peers             valkey:status-peers             status_peers       peer
+valkey:valkey-client            discourse-k8s:valkey            valkey_client      regular
+valkey:valkey-peers             valkey:valkey-peers             valkey_peers       peer
 ```
 
 The deployment finishes when all the charms show `Active` states.
@@ -154,10 +154,10 @@ Run `kubectl get pods -n discourse-tutorial` to see the pods that are being crea
 :output-only:
 
 NAME                             READY   STATUS    RESTARTS   AGE
-modeloperator-c584f6f9f-qf9gr    1/1     Running   0          5m30s
-valkey-0                         2/2     Running   0          5m22s
-discourse-k8s-0                  2/2     Running   0          5m1s
-postgresql-k8s-0                 2/2     Running   0          5m9s
+discourse-k8s-0                  2/2     Running   0          27m
+modeloperator-689589b56b-8znhp   1/1     Running   0          29m
+postgresql-k8s-0                 2/2     Running   0          28m
+valkey-0                         2/2     Running   0          28m
 ```
 
 ### Provide ingress capabilities
@@ -171,7 +171,7 @@ juju deploy nginx-ingress-integrator
 To check if RBAC is enabled run the following command:
 
 ```
-microk8s status | grep rbac
+sudo microk8s status --addon rbac
 ```
 
 If it is enabled, then the output should be like the following:
@@ -179,10 +179,10 @@ If it is enabled, then the output should be like the following:
 ```{terminal}
 :output-only:
 
-rbac                 # (core) Role-Based Access Control for authorisation
+enabled
 ```
 
-If the output is empty then RBAC is not enabled.
+If the output is `disabled` then RBAC is not enabled.
 
 If your cluster has RBAC enabled, you'll be prompted to run the following command:
 
@@ -204,6 +204,8 @@ To validate that you can successfully reach the deployed workload, run the follo
 curl http://discourse-k8s --resolve discourse-k8s:80:127.0.0.1
 ```
 
+The command prints the HTML of the Discourse setup page.
+
 ### Create an admin user and log in
 
 To create an admin user, use the `create-user` action:
@@ -219,6 +221,10 @@ If you are following the tutorial in your local machine, modify your `/etc/hosts
 ```
 echo "127.0.0.1 discourse-k8s" | sudo tee -a /etc/hosts
 ```
+
+In a Multipass instance, the line is lost when the instance restarts, because
+cloud-init rewrites `/etc/hosts` at each start. Add the line again after a
+restart.
 
 After that, visit `http://discourse-k8s` to reach Discourse, using the credentials returned from the `create-user` action to login.
 
