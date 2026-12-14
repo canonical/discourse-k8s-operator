@@ -150,6 +150,7 @@ def test_db_migration(  # noqa: C901
         base=POSTGRESQL_BASE,
         trust=True,
         config={"profile": "testing"},
+        # TODO: stop forcing once a postgresql-k8s release supports Juju 4.
         force=postgresql_force(juju),
     )
     juju.wait(lambda status: jubilant.all_active(status, pg_app_name), timeout=JUJU_WAIT_TIMEOUT)

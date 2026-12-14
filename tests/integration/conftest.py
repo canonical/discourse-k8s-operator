@@ -45,12 +45,12 @@ POSTGRESQL_PLUGIN_CONFIG = {
 
 
 def postgresql_force(juju: jubilant.Juju) -> bool:
-    """Whether postgresql-k8s must be deployed with --force on this controller.
+    """Whether postgresql-k8s must be deployed with --force on this model.
 
     Every postgresql-k8s 16 revision declares ``assumes: juju < 4``, so Juju 4
     refuses to deploy it unless forced.
     """
-    return juju.version().major >= 4
+    return int(juju.status().model.version.split(".")[0]) >= 4
 
 
 SAML_KUBECONFIG_CANDIDATES = (
@@ -307,6 +307,7 @@ def app_fixture(
         base=POSTGRESQL_BASE,
         trust=True,
         config={"profile": "testing"},
+        # TODO: stop forcing once a postgresql-k8s release supports Juju 4.
         force=postgresql_force(juju),
     )
     juju.deploy("redis-k8s", base="ubuntu@22.04", channel="latest/edge")
