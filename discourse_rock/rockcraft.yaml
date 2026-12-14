@@ -243,7 +243,7 @@ parts:
     plugin: autotools
     source: https://github.com/ImageMagick/ImageMagick.git
     source-type: git
-    source-tag: 7.1.2-3
+    source-tag: 7.1.2-36
     build-packages:
       - git
       - make
