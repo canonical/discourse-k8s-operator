@@ -259,4 +259,6 @@ rst_prolog = """
 # Intersphinx mappings for cross-referencing external documentation.
 intersphinx_mapping = {
     "juju": ("https://canonical.com/juju/docs/juju-cli/3.6/", None),
+    "postgresql": ("https://canonical.com/data/postgresql/docs/16/", None),
+    "postgresql-14": ("https://canonical.com/data/postgresql/docs/14/", None),
 }

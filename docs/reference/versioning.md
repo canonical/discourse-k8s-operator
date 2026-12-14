@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    "description lang=en": "Technical details about the versioning schema used in the Discourse charm."
+---
+
 (reference_versioning)=
 
 # Versioning
@@ -23,7 +29,7 @@ Starting with releases after revision 227, the Discourse charm follows the new c
 
 **Example:** `2025.12.0-latest`
 
-The Discourse charm will track the `-latest` branch of the upstream Discourse releases, providing the most current stable version within each monthly release cycle.Co
+The Discourse charm will track the `-latest` branch of the upstream Discourse releases, providing the most current stable version within each monthly release cycle.
 
 ## Reference
 
