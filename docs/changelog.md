@@ -2,6 +2,10 @@
 
 # Changelog
 
+## 2026-12-15
+
+- chore: Update ImageMagick to 7.1.2-38 in the Discourse rock.
+
 ## 2026-12-11
 
 - docs: Apply review comments to the tutorial and the how-to guides: add page
