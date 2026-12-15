@@ -13,6 +13,17 @@ backends:
         cpu: 4
         memory: 16
         disk: 50
+    environment:
+      CONCIERGE: concierge.yaml
+  integration-test-juju4:
+    type: integration-test
+    systems:
+    - ubuntu-24.04:
+        cpu: 4
+        memory: 16
+        disk: 50
+    environment:
+      CONCIERGE: concierge-juju4.yaml
 environment:
   CONCIERGE: '$(HOST: echo "${CONCIERGE:-concierge.yaml}")'
   OPCLI_GIT_REF: '$(HOST: echo "${OPCLI_GIT_REF:-main}")'
@@ -27,6 +38,7 @@ integration-suites:
     working-dir: ./
     backends:
     - integration-test
+    - integration-test-juju4
     auto-discover: true
     pytest-arguments-template: '-x -v --tb=native --log-cli-level=INFO --keep-models --model testing'
     prepare: |

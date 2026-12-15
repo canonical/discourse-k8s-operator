@@ -8,15 +8,25 @@ juju:
     automatically-retry-hooks: "false"
 
 providers:
-  microk8s:
+  # Canonical Kubernetes, configured like charm-ci's examples/concierge-k8s.yaml.
+  # Ingress is Cilium's controller behind a load balancer from the L2 pool.
+  k8s:
     enable: true
-    channel: 1.34-strict
     bootstrap: true
-    addons:
-      - hostpath-storage
-      - dns
-      - rbac
-      - ingress
+    bootstrap-constraints:
+      root-disk: "2G"
+    features:
+      load-balancer:
+        l2-mode: "true"
+        cidrs: "10.43.45.0/28"
+      local-storage: {}
+      network: {}
+      ingress: {}
+
 host:
+  # skopeo loads the rock into a local registry when CI cannot push it to
+  # GHCR, such as for pull requests from forks.
+  packages:
+    - skopeo
   snaps:
     rockcraft:
