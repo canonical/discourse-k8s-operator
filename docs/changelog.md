@@ -2,6 +2,12 @@
 
 # Changelog
 
+## 2026-12-15
+
+- docs: Add the how-to guide "Secure your deployment": TLS at the ingress, SMTP
+  encryption, request limits, CORS, the web application firewall, access
+  control, updates, monitoring, and backups.
+
 ## 2026-12-11
 
 - docs: Apply review comments to the tutorial and the how-to guides: add page
