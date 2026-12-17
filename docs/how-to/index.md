@@ -29,7 +29,14 @@ delivery, or authentication.
 * [Access the Rails Console]
 * [Configure S3]
 * [Configure SMTP]
+
+## Security
+
+A deployment that serves a community needs encrypted traffic, limits on
+incoming requests, and control over who can administer Discourse.
+
 * [Configure SAML]
+* [Secure your deployment]
 
 ## Maintenance and development
 
@@ -52,6 +59,7 @@ themselves with the development workflow.
 [Configure S3]: configure-s3.md
 [Configure SAML]: configure-saml.md
 [Configure SMTP]: configure-smtp.md
+[Secure your deployment]: secure-deployment.md
 [Upgrade]: upgrade.md
 [Contribute]: contribute.rst
 
@@ -64,6 +72,7 @@ Access the Rails console <access--the-rails-console>
 Configure S3 <configure-s3>
 Configure SMTP <configure-smtp>
 Configure SAML <configure-saml>
+Secure your deployment <secure-deployment>
 Back up and restore <backup-and-restore>
 Upgrade <upgrade>
 Contribute <contribute>

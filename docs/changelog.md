@@ -4,6 +4,9 @@
 
 ## 2026-12-15
 
+- docs: Add the how-to guide "Secure your deployment": TLS at the ingress, SMTP
+  encryption, request limits, CORS, the web application firewall, access
+  control, updates, monitoring, and backups.
 - chore: Update ImageMagick to 7.1.2-38 in the Discourse rock.
 
 ## 2026-12-11

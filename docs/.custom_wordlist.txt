@@ -89,3 +89,5 @@ preconfigured
 venv
 rtd
 AI
+OAuth
+lego

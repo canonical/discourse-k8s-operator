@@ -40,7 +40,7 @@ This charm makes operating Discourse straightforward for DevOps and SRE teams wh
   - {ref}`Charm architecture <reference_charm_architecture>` | {ref}`Versioning <reference_versioning>` | {ref}`External access <reference_external_access>` |
   {ref}`Plugins <reference_plugins>`
 * - **Security**
-  - {ref}`Overview <explanation_security>`
+  - {ref}`Overview <explanation_security>` | {ref}`Secure your deployment <how_to_secure_deployment>`
 ```
 
 ## How this documentation is organized
@@ -49,7 +49,7 @@ This documentation uses the
 [Diátaxis documentation structure](https://diataxis.fr/).
 
 * The {ref}`Tutorial <tutorial>` takes you step-by-step through your first deployment of the Discourse charm.
-* The {ref}`How-to guides <how_to_index>` cover practical tasks for configuring, integrating, and maintaining your Discourse deployment.
+* The {ref}`How-to guides <how_to_index>` cover practical tasks for configuring, integrating, securing, and maintaining your Discourse deployment.
 * {ref}`Reference <reference_index>` provides technical details on actions, configurations, plugins, integrations, and charm architecture.
 * {ref}`Explanation <explanation_index>` includes context and overviews on key topics such as security.
 
