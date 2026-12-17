@@ -60,7 +60,10 @@ def switch_to_valkey(
         timeout=JUJU_WAIT_TIMEOUT,
     )
     juju.remove_relation(app.name, REDIS_APP_NAME)
-    juju.wait(ready, timeout=JUJU_WAIT_TIMEOUT)
+    juju.wait(
+        lambda status: "redis" not in status.apps[app.name].relations and ready(status),
+        timeout=JUJU_WAIT_TIMEOUT,
+    )
 
 
 def uses_valkey(juju: jubilant.Juju, unit: str) -> bool:
