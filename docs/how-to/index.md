@@ -29,13 +29,13 @@ delivery, or authentication.
 * [Access the Rails Console]
 * [Configure S3]
 * [Configure SMTP]
-* [Configure SAML]
 
 ## Security
 
 A deployment that serves a community needs encrypted traffic, limits on
 incoming requests, and control over who can administer Discourse.
 
+* [Configure SAML]
 * [Secure your deployment]
 
 ## Maintenance and development
