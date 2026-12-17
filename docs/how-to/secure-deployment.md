@@ -9,7 +9,7 @@ myst:
 # How to secure your deployment
 
 This guide secures a Discourse deployment with the configuration options,
-actions, and integrations of the charm and of the Nginx Ingress Integrator
+actions, and relations of the charm and of the Nginx Ingress Integrator
 charm. For the risks that each step addresses, see {ref}`explanation_security`.
 
 Discourse restarts to apply a change to a configuration option of the charm, so
@@ -21,7 +21,7 @@ Have a Discourse deployment integrated with PostgreSQL, Valkey, and
 [nginx-ingress-integrator](https://charmhub.io/nginx-ingress-integrator), with
 its hostname configured as described in {ref}`how_to_configure_hostname`.
 
-## Encrypt the traffic with TLS
+## Encrypt traffic with TLS
 
 Discourse serves HTTP only and leaves TLS to the ingress. Give the ingress a
 certificate for the hostname of Discourse, then make Discourse use HTTPS.
@@ -56,7 +56,7 @@ kubectl create secret tls <TLS_SECRET_NAME> -n <MODEL_NAME> \
 ```
 
 Set the name of the secret in the Nginx Ingress Integrator charm. The
-`tls-secret-name` option overrides the certificates from an integration:
+`tls-secret-name` option overrides the certificates from a relation:
 
 ```
 juju config nginx-ingress-integrator tls-secret-name=<TLS_SECRET_NAME>
@@ -76,7 +76,7 @@ juju config discourse-k8s force_https=true
 The charm sets the `force_https` site setting of Discourse. With the option
 enabled, the `augment_cors_origin` option also adds the `https://` origin of the
 hostname to the allowed CORS origins, instead of the `http://` one. The SAML
-and the OAuth integrations require this option: without it, the charm goes into
+and the OAuth relations require this option: without it, the charm goes into
 the `blocked` status.
 
 ### Verify HTTPS
@@ -98,7 +98,7 @@ Discourse over HTTPS, the response is:
 ok
 ```
 
-## Encrypt the email traffic
+## Encrypt email traffic
 
 By default, Discourse upgrades the connection to the SMTP server with STARTTLS
 only when the server offers it, and doesn't verify the certificate of the
@@ -160,7 +160,7 @@ hostname only. Add only the trusted origins to `cors_origin`, and don't set it
 to `*`, which accepts requests from every origin. See
 {ref}`how_to_configure_container` for the CORS options.
 
-If you don't use single sign-on or another integration that needs cross-origin
+If you don't use single sign-on or another relation that needs cross-origin
 requests to Discourse, turn CORS off:
 
 ```
@@ -182,7 +182,7 @@ main user flows, such as signing in, posting, and uploading files. To adjust
 the rules, see the Nginx Ingress Integrator guide
 [How to enable the OWASP ModSecurity web application firewall](https://canonical.com/juju/docs/nginx-ingress-integrator-charm/latest/how-to/enable-owasp-modsecurity/).
 
-## Control the access to Discourse
+## Control access to Discourse
 
 Discourse accounts with administrator or developer access can change every
 setting of the site. Juju users with access to the model can read the
@@ -201,7 +201,7 @@ Discourse with a SAML identity provider, as described in
 juju integrate discourse-k8s hydra
 ```
 
-Both integrations require `force_https`. Discourse links the account from the
+Both relations require `force_https`. Discourse links the account from the
 identity provider to the Discourse account with the same email address, so use
 an identity provider that verifies the email addresses of its users. Users can
 still log in with a username and a password, even with the `force_saml_login`
@@ -227,7 +227,7 @@ users. Keep the list short, and reset the option when nobody needs this access:
 juju config discourse-k8s --reset developer_emails
 ```
 
-### Restrict the access to the model
+### Restrict access to the model
 
 The charm takes the SMTP password and the S3 secret access key as
 configuration options, so `juju config discourse-k8s` shows them to the users
@@ -277,7 +277,7 @@ juju integrate discourse-k8s grafana-k8s
 
 If the stack runs in another model, integrate Discourse with the offers of that
 model instead. The charm includes an alert rule that fires when Prometheus can
-no longer reach Discourse. For the integrations, see
+no longer reach Discourse. For the relations, see
 {ref}`reference_integrations`.
 
 ## Back up the data
