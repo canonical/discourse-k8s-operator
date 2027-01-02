@@ -11,9 +11,9 @@ options:
   cors_origin:
     type: string
     description: |
-      Comma-separated list of allowed CORS origins. Defaults to "*", allowing all
-      origins. To restrict access, provide specific origins or set to an empty string
-      to rely solely on 'augment_cors_origin' if enabled.
+      Comma-separated list of extra origins allowed to make cross-origin requests.
+      Empty by default: with augment_cors_origin enabled, only external_hostname
+      and s3_cdn_url are allowed. Set to "*" to allow all origins.
     default: ""
   developer_emails:
     type: string
@@ -33,7 +33,7 @@ options:
     default: false
   force_saml_login:
     type: boolean
-    description: "Force SAML login (full screen, no local database logins)."
+    description: "Turns on the full screen login of the SAML plugin (DISCOURSE_SAML_FULL_SCREEN_LOGIN). Requires the saml relation. Doesn't disable local username and password logins."
     default: false
   max_category_nesting:
     type: int
